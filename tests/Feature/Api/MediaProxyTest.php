@@ -4,6 +4,7 @@ namespace Tests\Feature\Api;
 
 use App\Enums\MediaKind;
 use App\Enums\SiteRole;
+use App\Models\AuditLog;
 use App\Models\Camera;
 use App\Models\Event;
 use App\Models\Media;
@@ -51,7 +52,7 @@ class MediaProxyTest extends TestCase
         $this->assertDatabaseHas('audit_logs', ['action' => 'media.viewed', 'actor_id' => $user->id, 'target_id' => $media->id]);
     }
 
-    public function test_range_requests_are_forwarded_for_clips_and_only_the_first_is_audited()
+    public function test_range_requests_are_forwarded_and_audited_once_per_viewing()
     {
         Http::fake(['*' => Http::response('PART', 206, ['Content-Range' => 'bytes 100-103/1000', 'Accept-Ranges' => 'bytes'])]);
         [$media, $user] = $this->mediaFor(SiteRole::Admin, MediaKind::Clip);
@@ -61,9 +62,21 @@ class MediaProxyTest extends TestCase
             ->assertStatus(206)
             ->assertHeader('Content-Type', 'video/mp4')
             ->assertHeader('Content-Range', 'bytes 100-103/1000');
+        $this->actingAsVerified($user)->get("/api/v1/media/{$media->id}", ['Range' => 'bytes=104-'])->assertStatus(206);
 
         Http::assertSent(fn (ClientRequest $request) => $request->header('Range') === ['bytes=100-103']);
-        $this->assertDatabaseMissing('audit_logs', ['action' => 'media.viewed']);
+        $this->assertSame(1, AuditLog::where('action', 'media.viewed')->count());
+    }
+
+    public function test_a_tampered_range_header_cannot_skip_the_audit()
+    {
+        Http::fake(['*' => Http::response('FULL', 200)]);
+        [$media, $user] = $this->mediaFor(SiteRole::Admin);
+
+        $this->actingAsVerified($user)->get("/api/v1/media/{$media->id}", ['Range' => 'pas-un-range'])->assertOk();
+
+        Http::assertSent(fn (ClientRequest $request) => $request->header('Range') === []);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'media.viewed', 'target_id' => $media->id]);
     }
 
     public function test_maintenance_profile_and_outsiders_cannot_see_media()

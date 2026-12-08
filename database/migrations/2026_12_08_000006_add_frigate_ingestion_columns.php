@@ -39,6 +39,8 @@ return new class extends Migration
             $table->dropUnique(['event_id', 'kind']);
         });
 
-        Schema::table('events', function (Blueprint $table) {});
+        Schema::table('events', function (Blueprint $table) {
+            $table->dropColumn(['objects', 'zones', 'evidence_protected']);
+        });
     }
 };

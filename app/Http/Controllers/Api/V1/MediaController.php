@@ -9,6 +9,7 @@ use App\Services\Frigate\MediaClient;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -19,6 +20,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class MediaController extends Controller
 {
+    private const int AUDIT_WINDOW_MINUTES = 10;
+
     private const array PASSTHROUGH_HEADERS = ['Content-Length', 'Content-Range', 'Accept-Ranges'];
 
     public function show(Request $request, Media $media, MediaClient $client, AuditLogger $audit): StreamedResponse|JsonResponse
@@ -40,8 +43,11 @@ class MediaController extends Controller
             return response()->json(['message' => 'media_unavailable'], $upstream->status() === 404 ? 404 : 502);
         }
 
-        // Un clip lu par morceaux génère plusieurs requêtes : seule la première est tracée.
-        if ($range === null || str_starts_with($range, 'bytes=0-')) {
+        // Toute consultation est tracée, quel que soit l'en-tête Range fourni par le client.
+        // Un clip lu par morceaux génère plusieurs requêtes : une seule entrée par
+        // utilisateur et par média sur la fenêtre, dédupliquée côté serveur.
+        $dedupKey = "audit:media.viewed:{$request->user()->id}:{$media->id}";
+        if (Cache::add($dedupKey, true, now()->addMinutes(self::AUDIT_WINDOW_MINUTES))) {
             $audit->record('media.viewed', $media, ['kind' => $media->kind->value], $event->site);
         }
 
