@@ -47,6 +47,7 @@ x-app: &app
         QUEUE_CONNECTION: redis
         SESSION_DRIVER: redis
         DEVICE_GATEWAY: fake
+        FRIGATE_URL: http://frigate:5000
     secrets: [mysql_password, redis_password]
     networks: [backend]
     depends_on:
@@ -77,6 +78,31 @@ services:
             php artisan queue:work redis
             --queue=critical,normal,media,enrichment
             --sleep=1 --tries=1 --max-time=3600
+
+    # Consommateur MQTT : revues Frigate -> file critique. Compte « laravel » en lecture seule sur frigate/#.
+    frigate-listener:
+        <<: *app
+        command: php artisan app:frigate-listen
+        environment:
+            APP_ENV: local
+            APP_DEBUG: 'true'
+            DB_CONNECTION: mysql
+            DB_HOST: mysql
+            DB_DATABASE: smarthome
+            DB_USERNAME: smarthome
+            DB_PASSWORD_FILE: /run/secrets/mysql_password
+            REDIS_HOST: redis
+            REDIS_PASSWORD_FILE: /run/secrets/redis_password
+            CACHE_STORE: redis
+            QUEUE_CONNECTION: redis
+            MQTT_HOST: mosquitto
+            MQTT_USERNAME: laravel
+            MQTT_PASSWORD_FILE: /run/secrets/laravel_mqtt_password
+        secrets: [mysql_password, redis_password, laravel_mqtt_password]
+        depends_on:
+            mysql: { condition: service_healthy }
+            redis: { condition: service_healthy }
+            mosquitto: { condition: service_started }
 
     mysql:
         <<: *hardening
@@ -176,3 +202,5 @@ secrets:
         file: ./secrets/redis_password
     frigate_mqtt_password:
         file: ./secrets/frigate_mqtt_password
+    laravel_mqtt_password:
+        file: ./secrets/laravel_mqtt_password

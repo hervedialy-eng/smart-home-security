@@ -82,7 +82,7 @@ jobs:
       - name: Validate Compose (placeholder secrets)
         working-directory: infra
         run: |
-          for f in mysql_password mysql_root_password redis_password frigate_mqtt_password mosquitto_passwd; do
+          for f in mysql_password mysql_root_password redis_password frigate_mqtt_password laravel_mqtt_password mosquitto_passwd; do
             echo placeholder > "secrets/$f"
           done
           cp frigate/config.example.yml frigate/config.yml

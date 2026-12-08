@@ -24,8 +24,13 @@ use Illuminate\Support\Carbon;
  * @property Carbon $started_at
  * @property Carbon|null $ended_at
  * @property EventReviewStatus $review_status
+ * @property list<string>|null $objects
+ * @property list<string>|null $zones
+ * @property int|null $reviewed_by
+ * @property Carbon|null $reviewed_at
+ * @property string|null $review_note
  */
-#[Fillable(['camera_id', 'zone_id', 'source_event_id', 'type', 'label', 'confidence', 'started_at', 'ended_at'])]
+#[Fillable(['camera_id', 'zone_id', 'source_event_id', 'type', 'label', 'objects', 'zones', 'confidence', 'started_at', 'ended_at'])]
 class Event extends Model
 {
     /** @use HasFactory<EventFactory> */
@@ -37,6 +42,8 @@ class Event extends Model
     {
         return [
             'review_status' => EventReviewStatus::class,
+            'objects' => 'array',
+            'zones' => 'array',
             'confidence' => 'float',
             'started_at' => 'datetime',
             'ended_at' => 'datetime',
@@ -54,6 +61,18 @@ class Event extends Model
     public function camera(): BelongsTo
     {
         return $this->belongsTo(Camera::class);
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function reviewer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reviewed_by');
+    }
+
+    /** @return HasMany<AlertDelivery, $this> */
+    public function alertDeliveries(): HasMany
+    {
+        return $this->hasMany(AlertDelivery::class);
     }
 
     /** @return HasMany<Media, $this> */
