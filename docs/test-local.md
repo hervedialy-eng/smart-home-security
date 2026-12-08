@@ -37,9 +37,9 @@ Si le site « Domicile » existe déjà, utilisez un autre nom puis ajoutez-y la
 6. **Événements** : vide tant que rien n'est détecté (la mire ne contient personne).
    Pour simuler une détection de personne :
 
-   ```bash
-   scripts/simulate-alert.sh
-   ```
+    ```bash
+    scripts/simulate-alert.sh
+    ```
 
 7. **Santé** : état de chaque brique (base, files, MQTT, Frigate, disque, sauvegarde).
 
