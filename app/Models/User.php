@@ -2,11 +2,13 @@
 
 namespace App\Models;
 
+use App\Enums\SiteRole;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
@@ -48,5 +50,36 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'two_factor_confirmed_at' => 'datetime',
             /* @end-chisel-2fa */
         ];
+    }
+
+    /** @return BelongsToMany<Site, $this> */
+    public function sites(): BelongsToMany
+    {
+        return $this->belongsToMany(Site::class)
+            ->using(SiteMembership::class)
+            ->withPivot('role')
+            ->withTimestamps();
+    }
+
+    /**
+     * Rôle de l'utilisateur sur un site, ou null s'il n'en est pas membre.
+     */
+    public function roleOn(Site|int $site): ?SiteRole
+    {
+        $siteId = $site instanceof Site ? $site->id : $site;
+
+        return SiteMembership::query()
+            ->where('site_id', $siteId)
+            ->where('user_id', $this->id)
+            ->first()
+            ?->role;
+    }
+
+    /**
+     * Second facteur actif : TOTP confirmé ou au moins une passkey.
+     */
+    public function hasSecondFactor(): bool
+    {
+        return $this->two_factor_confirmed_at !== null || $this->hasPasskeysEnabled();
     }
 }

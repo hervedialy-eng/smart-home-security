@@ -167,9 +167,9 @@ return [
     */
 
     'features' => [
-        /* @chisel-registration */
-        Features::registration(),
-        /* @end-chisel-registration */
+        // Inscription publique désactivée : les comptes sont créés par un
+        // administrateur (php artisan app:create-admin) ou sur invitation.
+        // Features::registration(),
         Features::resetPasswords(),
         /* @chisel-email-verification */
         Features::emailVerification(),

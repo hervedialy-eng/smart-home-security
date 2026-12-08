@@ -2,9 +2,17 @@
 
 namespace App\Providers;
 
+use App\Listeners\RecordAuthenticationEvents;
+use App\Services\Devices\DeviceGateway;
+use App\Services\Devices\FakeGateway;
+use App\Services\Devices\HomeAssistantGateway;
 use Carbon\CarbonImmutable;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -15,7 +23,16 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->singleton(DeviceGateway::class, function (): DeviceGateway {
+            return match (config('smarthome.device_gateway')) {
+                'home_assistant' => new HomeAssistantGateway(
+                    (string) config('smarthome.home_assistant.url'),
+                    config('smarthome.home_assistant.token'),
+                    (int) config('smarthome.home_assistant.timeout'),
+                ),
+                default => new FakeGateway,
+            };
+        });
     }
 
     /**
@@ -24,6 +41,14 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+
+        Event::subscribe(RecordAuthenticationEvents::class);
+
+        RateLimiter::for('api', fn (Request $request) => Limit::perMinute(120)
+            ->by($request->user()?->id ?: $request->ip()));
+
+        RateLimiter::for('commands', fn (Request $request) => Limit::perMinute(20)
+            ->by($request->user()?->id ?: $request->ip()));
     }
 
     /**

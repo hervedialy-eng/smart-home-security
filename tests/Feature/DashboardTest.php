@@ -2,8 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Enums\SiteRole;
+use App\Models\Site;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class DashboardTest extends TestCase
@@ -16,12 +19,28 @@ class DashboardTest extends TestCase
         $response->assertRedirect(route('login'));
     }
 
-    public function test_authenticated_users_can_visit_the_dashboard()
+    public function test_users_without_second_factor_are_sent_to_security_settings()
     {
-        $user = User::factory()->create();
-        $this->actingAs($user);
+        $this->actingAs(User::factory()->create());
 
-        $response = $this->get(route('dashboard'));
-        $response->assertOk();
+        $this->get(route('dashboard'))->assertRedirect(route('security.edit'));
+    }
+
+    public function test_authenticated_users_see_only_their_sites()
+    {
+        $user = User::factory()->withTwoFactor()->create();
+        $mine = Site::factory()->create(['name' => 'Mon domicile']);
+        $mine->addMember($user, SiteRole::Operator);
+        Site::factory()->create(['name' => 'Autre domicile']);
+
+        $this->actingAs($user)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('dashboard')
+                ->has('sites', 1)
+                ->where('sites.0.name', 'Mon domicile')
+                ->where('sites.0.can_change_mode', true)
+                ->has('modes', 5));
     }
 }
