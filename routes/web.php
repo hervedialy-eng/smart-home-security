@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EventPageController;
+use App\Http\Controllers\HealthPageController;
 use App\Http\Controllers\LiveAuthorizeController;
 use App\Http\Controllers\LivePageController;
 use Illuminate\Support\Facades\Route;
@@ -14,6 +15,7 @@ Route::middleware(['auth', 'verified', 'second-factor'])->group(function () {
     Route::get('events', [EventPageController::class, 'index'])->name('events.index');
     Route::get('events/{event}', [EventPageController::class, 'show'])->name('events.show');
     Route::get('live', LivePageController::class)->name('live.index');
+    Route::get('health', HealthPageController::class)->name('health.index');
     Route::patch('events/{event}/review', [EventPageController::class, 'review'])->name('events.review');
 });
 

@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Services\Frigate\MessageHandler;
+use App\Services\Health\HealthRegistry;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -20,7 +21,7 @@ use Throwable;
 #[Description('Écoute les événements Frigate sur MQTT et les met en file pour ingestion')]
 class FrigateListen extends Command
 {
-    public function handle(MessageHandler $handler): int
+    public function handle(MessageHandler $handler, HealthRegistry $health): int
     {
         $config = config('smarthome.mqtt');
 
@@ -67,6 +68,15 @@ class FrigateListen extends Command
                     }
                 }, MqttClient::QOS_AT_LEAST_ONCE);
             }
+
+            // Signe de vie pour la supervision, toutes les 30 secondes.
+            $lastBeat = 0.0;
+            $client->registerLoopEventHandler(function () use ($health, &$lastBeat) {
+                if (microtime(true) - $lastBeat >= 30) {
+                    $health->heartbeat('mqtt_listener');
+                    $lastBeat = microtime(true);
+                }
+            });
 
             $this->info("Connecté à {$config['host']}:{$config['port']}, écoute de {$prefix}/reviews.");
 

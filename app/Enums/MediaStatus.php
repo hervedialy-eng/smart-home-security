@@ -11,4 +11,6 @@ enum MediaStatus: string
     case Available = 'available';
     case Copied = 'copied';
     case Failed = 'failed';
+    // Durée de conservation dépassée : le fichier a été (ou va être) effacé par Frigate.
+    case Expired = 'expired';
 }

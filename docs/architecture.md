@@ -1,4 +1,4 @@
-# Architecture (Sprint 1)
+# Architecture (Sprints 1 à 4)
 
 ```
 Navigateur (PWA, HTTPS + MFA)
@@ -82,7 +82,28 @@ Frigate --MQTT frigate/reviews (QoS 1)--> app:frigate-listen --file critical--> 
 À vérifier au premier démarrage réel : chemin `/live/mse/api/ws` du relais Frigate 0.18 et
 sujets d'état MQTT (`docs.frigate.video/integrations/mqtt`).
 
+## Sprint 4 : preuves, domotique, supervision, sauvegardes
+
+- **Conservation des preuves** : une intrusion confirmée (ou un média arrivé après la
+  confirmation) met en file `RetainEvidenceInFrigate` (file media, 10 essais espacés), qui
+  appelle `POST /api/events/<id>/retain` sur Frigate. Tant que Frigate n'a pas confirmé, la
+  page de l'événement affiche « conservation en cours ». Audit `evidence.retained`.
+- **Rétention** : `app:media:expire` (chaque jour à 03 h 30) marque « expirés » les médias non
+  protégés au-delà de `retention_until` ; l'API renvoie alors 410 `media_expired`. Frigate
+  supprime lui-même les fichiers selon sa configuration.
+- **Home Assistant** : `SyncDeviceStates` (chaque minute) lit `GET /api/states` et met à jour
+  l'état et la dernière vue de chaque équipement ; un équipement absent passe en `missing`.
+- **Supervision** : `app:health:check` (chaque minute) vérifie base, cache, files (seuil de la
+  file critical), écouteur MQTT (battement de cœur de 30 s), Frigate, application des modes aux
+  caméras, Home Assistant, disque et dernière sauvegarde. Une brique doit échouer deux fois de
+  suite avant d'alerter les administrateurs (base + Web Push) ; son rétablissement est signalé
+  une fois. Page `/health` réservée aux administrateurs. Audit `health.changed`.
+- **Sauvegardes** : conteneur `backup` (profil `backup`, restic 0.18) : dump MySQL en flux,
+  configurations Frigate et Home Assistant, clips Frigate ; rétention 7 jours / 4 semaines /
+  6 mois, vérification d'un échantillon de 2 % des données à chaque passage. Le résultat est
+  écrit dans un fichier d'état lu en lecture seule par Laravel. Procédure : `docs/restauration.md`.
+  Le dépôt restic est un volume local : une copie hors site est à décider (dépense).
+
 ## Prochains sprints
 
-- **Sprint 4** : santé système, sauvegarde/restauration restic, purge selon rétention, mode dégradé.
 - **Sprint 5** : règles et scénarios (dissuasion avec confirmation), Reverb (temps réel), Horizon.

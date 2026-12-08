@@ -5,6 +5,7 @@ set -eu
 
 for var in $(env | sed -n 's/^\([A-Z0-9_]*\)_FILE=.*/\1/p'); do
     file_var="${var}_FILE"
+    file=''
     eval "file=\${$file_var}"
     if [ -r "$file" ]; then
         value="$(cat "$file")"

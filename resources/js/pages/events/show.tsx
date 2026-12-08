@@ -24,6 +24,14 @@ import { index as eventsIndex, review as reviewRoute } from '@/routes/events';
 import type { EventMedia, SecurityEvent, StatusOption } from '@/types/events';
 
 function MediaViewer({ media }: { media: EventMedia }) {
+    if (media.expired) {
+        return (
+            <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+                {media.label} : durée de conservation dépassée, fichier effacé.
+            </p>
+        );
+    }
+
     return (
         <figure className="flex flex-col gap-2">
             {media.kind === 'snapshot' ? (
@@ -49,6 +57,9 @@ function MediaViewer({ media }: { media: EventMedia }) {
                 {media.protected ? (
                     <span className="flex items-center gap-1">
                         <Lock className="size-3" /> preuve protégée
+                        {media.retained
+                            ? ' (conservée par Frigate)'
+                            : ' (conservation en cours)'}
                     </span>
                 ) : media.retention_until ? (
                     <span>

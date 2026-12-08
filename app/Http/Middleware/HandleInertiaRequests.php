@@ -42,6 +42,7 @@ class HandleInertiaRequests extends Middleware
                 'user' => $request->user(),
             ],
             // Nombre d'alertes non lues, pour le badge du menu.
+            'isAdmin' => fn () => (bool) $request->user()?->sites()->wherePivot('role', 'admin')->exists(),
             'unreadAlerts' => fn () => $request->user()?->unreadNotifications()->count() ?? 0,
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];

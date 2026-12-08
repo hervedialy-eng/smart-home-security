@@ -12,7 +12,7 @@ umask 077
 # od lit exactement 24 octets puis se termine : pas de SIGPIPE avec pipefail.
 gen() { od -An -tx1 -N24 /dev/urandom | tr -d ' \n'; }
 
-for name in mysql_password mysql_root_password redis_password frigate_mqtt_password laravel_mqtt_password homeassistant_mqtt_password; do
+for name in mysql_password mysql_root_password redis_password frigate_mqtt_password laravel_mqtt_password homeassistant_mqtt_password restic_password; do
     if [ ! -s "$dir/$name" ]; then
         gen >"$dir/$name"
         echo "créé : infra/secrets/$name"

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Enums\MediaStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Media;
 use App\Services\AuditLogger;
@@ -28,6 +29,10 @@ class MediaController extends Controller
     {
         $event = $media->event;
         Gate::authorize('view', $event);
+
+        if ($media->status === MediaStatus::Expired) {
+            return response()->json(['message' => 'media_expired'], 410);
+        }
 
         $range = $request->header('Range');
 

@@ -20,6 +20,8 @@ use Illuminate\Support\Carbon;
  * @property MediaStatus $status
  * @property bool $protected
  * @property Carbon|null $retention_until
+ * @property Carbon|null $retained_at
+ * @property Carbon|null $expired_at
  */
 #[Fillable(['kind', 'uri', 'sha256', 'bytes', 'retention_until', 'protected', 'status'])]
 class Media extends Model
@@ -33,6 +35,8 @@ class Media extends Model
             'status' => MediaStatus::class,
             'protected' => 'boolean',
             'retention_until' => 'datetime',
+            'retained_at' => 'datetime',
+            'expired_at' => 'datetime',
         ];
     }
 
@@ -40,5 +44,13 @@ class Media extends Model
     public function event(): BelongsTo
     {
         return $this->belongsTo(Event::class);
+    }
+
+    /**
+     * Identifiant de détection Frigate tiré de la référence « events/<id>/... ».
+     */
+    public function detectionId(): ?string
+    {
+        return preg_match('#^events/([A-Za-z0-9._-]{1,64})/#', $this->uri, $m) ? $m[1] : null;
     }
 }

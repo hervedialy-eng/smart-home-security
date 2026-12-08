@@ -53,6 +53,29 @@ class HomeAssistantGateway implements DeviceGateway
         return $response->successful() ? $response->json('state') : null;
     }
 
+    public function states(): ?array
+    {
+        try {
+            $response = $this->client()->get('/api/states');
+        } catch (ConnectionException) {
+            return null;
+        }
+
+        if (! $response->successful() || ! is_array($response->json())) {
+            return null;
+        }
+
+        $states = [];
+
+        foreach ($response->json() as $entity) {
+            if (is_array($entity) && is_string($entity['entity_id'] ?? null) && is_string($entity['state'] ?? null)) {
+                $states[$entity['entity_id']] = mb_substr($entity['state'], 0, 64);
+            }
+        }
+
+        return $states;
+    }
+
     private function client(): PendingRequest
     {
         return Http::baseUrl(rtrim($this->baseUrl, '/'))

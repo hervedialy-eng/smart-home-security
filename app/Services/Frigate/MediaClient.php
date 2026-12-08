@@ -36,4 +36,24 @@ class MediaClient
 
         return $request->get($media->uri);
     }
+
+    /**
+     * Marque une détection comme conservée dans Frigate. Vrai si Frigate l'a confirmé.
+     */
+    public function retain(string $detectionId): bool
+    {
+        if (! preg_match('/^[A-Za-z0-9._-]{1,64}$/', $detectionId)) {
+            return false;
+        }
+
+        try {
+            return Http::baseUrl(rtrim((string) config('smarthome.frigate.url'), '/').'/api/')
+                ->timeout(config('smarthome.frigate.timeout'))
+                ->withOptions(['allow_redirects' => false])
+                ->post("events/{$detectionId}/retain")
+                ->successful();
+        } catch (ConnectionException) {
+            return false;
+        }
+    }
 }

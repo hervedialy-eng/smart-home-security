@@ -17,4 +17,12 @@ interface DeviceGateway
      * Lit l'état réel de l'appareil, ou null s'il ne remonte pas d'état.
      */
     public function state(Device $device): ?string;
+
+    /**
+     * État de toutes les entités connues de la passerelle (entity_id => état),
+     * ou null si elle est injoignable.
+     *
+     * @return array<string, string>|null
+     */
+    public function states(): ?array;
 }

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\AlertDeliveryState;
 use App\Enums\EventReviewStatus;
+use App\Jobs\RetainEvidenceInFrigate;
 use App\Models\Event;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -40,6 +41,9 @@ class EventReviewService
                 // Mémorisé sur l'incident : un clip arrivé plus tard sera lui aussi protégé.
                 $event->forceFill(['evidence_protected' => true])->save();
                 $event->media()->update(['protected' => true]);
+                RetainEvidenceInFrigate::dispatch($event->id)
+                    ->onQueue(config('smarthome.queues.media'))
+                    ->afterCommit();
             }
 
             // L'incident est pris en charge : les alertes en attente sont acquittées.
