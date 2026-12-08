@@ -15,7 +15,7 @@ class EventFactory extends Factory
     {
         return [
             'camera_id' => Camera::factory(),
-            'site_id' => fn (array $attributes) => Camera::findOrFail($attributes['camera_id'])->site_id,
+            'site_id' => fn (array $attributes) => Camera::query()->whereKey($attributes['camera_id'])->value('site_id'),
             'source_event_id' => fake()->unique()->uuid(),
             'type' => 'alert',
             'label' => 'person',
