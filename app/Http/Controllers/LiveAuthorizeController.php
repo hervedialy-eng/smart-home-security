@@ -19,7 +19,12 @@ class LiveAuthorizeController extends Controller
     public function __invoke(Request $request, LiveStreamToken $tokens, SecondFactorSession $secondFactor): Response
     {
         // Paramètre FastCGI posé par nginx, jamais un en-tête fourni par le client.
-        $original = (string) $request->server('LIVE_ORIGINAL_URI');
+        $original = $request->server('LIVE_ORIGINAL_URI');
+
+        if (! is_string($original)) {
+            return response()->noContent(403);
+        }
+
         $path = parse_url($original, PHP_URL_PATH);
         parse_str((string) parse_url($original, PHP_URL_QUERY), $query);
 
