@@ -10,7 +10,7 @@
 | Node.js (build uniquement) | 26 LTS                         | Dockerfile, CI                | Sécurité jusqu'en avril 2029                     |
 | MySQL                      | 8.4 LTS                        | `infra/compose.yaml`          | 8.0 en fin de vie depuis avril 2026              |
 | Redis                      | 8.2                            | `infra/compose.yaml`          | Sécurité jusqu'en 2030                           |
-| Eclipse Mosquitto          | 2.1.4                          | `infra/compose.yaml`          | **Pas de listener WebSockets** (CVE 2.1.0–2.1.2) |
+| Eclipse Mosquitto          | 2.1.4-alpine                   | `infra/compose.yaml`          | **Pas de listener WebSockets** (CVE 2.1.0–2.1.2) |
 | Frigate                    | 0.18.0 (go2rtc 1.9.14 intégré) | `infra/compose.yaml`          | Détecteur OpenVINO CPU                           |
 | Home Assistant             | 2026.12 (Container)            | `infra/compose.yaml`          | Core/Supervised dépréciés                        |
 | nginx                      | 1.30 (unprivileged, Alpine)    | `infra/compose.yaml`          | Branche stable                                   |

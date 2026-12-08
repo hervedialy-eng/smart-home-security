@@ -18,11 +18,21 @@ detectors:
         type: openvino
         device: CPU
 
+# Modèle fourni dans l'image Frigate pour OpenVINO. Sans ce bloc, la caméra attend le modèle
+# par défaut (320x320) alors que le détecteur alloue 300x300 : « buffer is too small ».
+model:
+    width: 300
+    height: 300
+    input_tensor: nhwc
+    input_pixel_format: bgr
+    path: /openvino-model/ssdlite_mobilenet_v2.xml
+    labelmap_path: /openvino-model/coco_91cl_bkgr.txt
+
 go2rtc:
     streams:
         # Flux de test généré localement (mire). Remplacé par rtsp://{FRIGATE_RTSP_USER}:...@IP_VPN/stream1
-        salon: ffmpeg:virtual?video=testsrc&size=720#video=h264
-        salon_sub: ffmpeg:virtual?video=testsrc&size=360#video=h264
+        salon: ffmpeg:virtual?video=testsrc&size=1280x720#video=h264
+        salon_sub: ffmpeg:virtual?video=testsrc&size=640x360#video=h264
 
 cameras:
     salon:
