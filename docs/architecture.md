@@ -21,23 +21,23 @@ Réseau Docker `backend` interne (sans Internet) ; seul nginx est aussi sur `edg
 
 ## Rôles
 
-| Rôle | Voir le site | Images / événements | Modes et commandes | Administration |
-|---|---|---|---|---|
-| Administrateur | oui | oui | oui | oui |
-| Opérateur familial | oui | oui | oui | non |
-| Lecteur | oui | oui | non | non |
-| Maintenance | oui (état technique) | **non** | non | non |
+| Rôle               | Voir le site         | Images / événements | Modes et commandes | Administration |
+| ------------------ | -------------------- | ------------------- | ------------------ | -------------- |
+| Administrateur     | oui                  | oui                 | oui                | oui            |
+| Opérateur familial | oui                  | oui                 | oui                | non            |
+| Lecteur            | oui                  | oui                 | non                | non            |
+| Maintenance        | oui (état technique) | **non**             | non                | non            |
 
 ## API v1 (session même origine + CSRF + second facteur)
 
-| Méthode | Route | Notes |
-|---|---|---|
-| GET | `/api/v1/health` | Public, `{"status":"ok"}` uniquement |
-| GET | `/api/v1/sites`, `/sites/{id}`, `/sites/{id}/cameras`, `/sites/{id}/devices` | Paginé |
-| PUT | `/api/v1/sites/{id}/mode` | Audité |
-| GET | `/api/v1/events`, `/events/{id}` | Pagination par curseur, filtres |
-| POST | `/api/v1/devices/{id}/commands` | 202, en-tête `Idempotency-Key`, 20/min |
-| GET | `/api/v1/commands/{ulid}` | Suivi du statut |
+| Méthode | Route                                                                        | Notes                                  |
+| ------- | ---------------------------------------------------------------------------- | -------------------------------------- |
+| GET     | `/api/v1/health`                                                             | Public, `{"status":"ok"}` uniquement   |
+| GET     | `/api/v1/sites`, `/sites/{id}`, `/sites/{id}/cameras`, `/sites/{id}/devices` | Paginé                                 |
+| PUT     | `/api/v1/sites/{id}/mode`                                                    | Audité                                 |
+| GET     | `/api/v1/events`, `/events/{id}`                                             | Pagination par curseur, filtres        |
+| POST    | `/api/v1/devices/{id}/commands`                                              | 202, en-tête `Idempotency-Key`, 20/min |
+| GET     | `/api/v1/commands/{ulid}`                                                    | Suivi du statut                        |
 
 ## Prochains sprints
 
