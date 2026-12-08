@@ -25,7 +25,7 @@ class EventApiTest extends TestCase
         $user = User::factory()->withTwoFactor()->create();
         $site->addMember($user, SiteRole::Viewer);
 
-        $this->actingAs($user)
+        $this->actingAsVerified($user)
             ->getJson('/api/v1/events')
             ->assertOk()
             ->assertJsonCount(2, 'data')
@@ -42,7 +42,7 @@ class EventApiTest extends TestCase
         $user = User::factory()->withTwoFactor()->create();
         $site->addMember($user, SiteRole::Admin);
 
-        $this->actingAs($user)
+        $this->actingAsVerified($user)
             ->getJson('/api/v1/events?per_page=10')
             ->assertOk()
             ->assertJsonCount(10, 'data')
@@ -57,8 +57,8 @@ class EventApiTest extends TestCase
         $user = User::factory()->withTwoFactor()->create();
         $site->addMember($user, SiteRole::Maintenance);
 
-        $this->actingAs($user)->getJson('/api/v1/events')->assertOk()->assertJsonCount(0, 'data');
-        $this->actingAs($user)->getJson("/api/v1/events/{$event->id}")->assertForbidden();
+        $this->actingAsVerified($user)->getJson('/api/v1/events')->assertOk()->assertJsonCount(0, 'data');
+        $this->actingAsVerified($user)->getJson("/api/v1/events/{$event->id}")->assertForbidden();
     }
 
     public function test_event_of_another_site_is_forbidden()
@@ -68,6 +68,6 @@ class EventApiTest extends TestCase
         $user = User::factory()->withTwoFactor()->create();
         $site->addMember($user, SiteRole::Admin);
 
-        $this->actingAs($user)->getJson("/api/v1/events/{$event->id}")->assertForbidden();
+        $this->actingAsVerified($user)->getJson("/api/v1/events/{$event->id}")->assertForbidden();
     }
 }

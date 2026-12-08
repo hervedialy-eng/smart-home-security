@@ -9,7 +9,8 @@ mkdir -p "$dir"
 chmod 700 "$dir"
 umask 077
 
-gen() { LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom | head -c 40; }
+# od lit exactement 24 octets puis se termine : pas de SIGPIPE avec pipefail.
+gen() { od -An -tx1 -N24 /dev/urandom | tr -d ' \n'; }
 
 for name in mysql_password mysql_root_password redis_password frigate_mqtt_password laravel_mqtt_password homeassistant_mqtt_password; do
     if [ ! -s "$dir/$name" ]; then

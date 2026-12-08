@@ -33,7 +33,7 @@ class SiteApiTest extends TestCase
         Site::factory()->count(2)->create();
         $user = $this->member($site, SiteRole::Viewer);
 
-        $this->actingAs($user)
+        $this->actingAsVerified($user)
             ->getJson('/api/v1/sites')
             ->assertOk()
             ->assertJsonCount(1, 'data')
@@ -48,9 +48,9 @@ class SiteApiTest extends TestCase
         Camera::factory()->create(['site_id' => $other->id]);
         $user = $this->member($mine, SiteRole::Admin);
 
-        $this->actingAs($user)->getJson("/api/v1/sites/{$other->id}")->assertForbidden();
-        $this->actingAs($user)->getJson("/api/v1/sites/{$other->id}/cameras")->assertForbidden();
-        $this->actingAs($user)->putJson("/api/v1/sites/{$other->id}/mode", ['mode' => 'away'])->assertForbidden();
+        $this->actingAsVerified($user)->getJson("/api/v1/sites/{$other->id}")->assertForbidden();
+        $this->actingAsVerified($user)->getJson("/api/v1/sites/{$other->id}/cameras")->assertForbidden();
+        $this->actingAsVerified($user)->putJson("/api/v1/sites/{$other->id}/mode", ['mode' => 'away'])->assertForbidden();
     }
 
     public function test_camera_listing_never_exposes_stream_details()
@@ -59,7 +59,7 @@ class SiteApiTest extends TestCase
         Camera::factory()->create(['site_id' => $site->id, 'frigate_name' => 'salon']);
         $user = $this->member($site, SiteRole::Viewer);
 
-        $response = $this->actingAs($user)->getJson("/api/v1/sites/{$site->id}/cameras")->assertOk();
+        $response = $this->actingAsVerified($user)->getJson("/api/v1/sites/{$site->id}/cameras")->assertOk();
 
         $this->assertStringNotContainsString('rtsp', strtolower($response->getContent()));
         $this->assertStringNotContainsString('frigate_name', $response->getContent());
@@ -70,7 +70,7 @@ class SiteApiTest extends TestCase
         $site = Site::factory()->create();
         $user = $this->member($site, SiteRole::Operator);
 
-        $this->actingAs($user)
+        $this->actingAsVerified($user)
             ->putJson("/api/v1/sites/{$site->id}/mode", ['mode' => 'away'])
             ->assertOk()
             ->assertJsonPath('data.mode', 'away')
@@ -90,7 +90,7 @@ class SiteApiTest extends TestCase
         $site = Site::factory()->create();
 
         foreach ([SiteRole::Viewer, SiteRole::Maintenance] as $role) {
-            $this->actingAs($this->member($site, $role))
+            $this->actingAsVerified($this->member($site, $role))
                 ->putJson("/api/v1/sites/{$site->id}/mode", ['mode' => 'away'])
                 ->assertForbidden();
         }
@@ -102,7 +102,7 @@ class SiteApiTest extends TestCase
     {
         $site = Site::factory()->create();
 
-        $this->actingAs($this->member($site, SiteRole::Admin))
+        $this->actingAsVerified($this->member($site, SiteRole::Admin))
             ->putJson("/api/v1/sites/{$site->id}/mode", ['mode' => 'party'])
             ->assertUnprocessable()
             ->assertJsonValidationErrors('mode');

@@ -29,6 +29,22 @@ enum DeviceKind: string
     }
 
     /**
+     * Paramètres autorisés par action (liste blanche) avec leur règle de validation.
+     * Tout autre paramètre, notamment entity_id ou area_id, est refusé.
+     *
+     * @return array<string, list<string>>
+     */
+    public function allowedParameters(string $action): array
+    {
+        return match ([$this, $action]) {
+            [self::Light, 'turn_on'] => ['brightness_pct' => ['integer', 'between:0,100']],
+            [self::Siren, 'turn_on'] => ['duration' => ['required', 'integer', 'min:1']],
+            [self::Speaker, 'set_volume'] => ['volume_level' => ['required', 'numeric', 'between:0,1']],
+            default => [],
+        };
+    }
+
+    /**
      * Domaine Home Assistant correspondant.
      */
     public function homeAssistantDomain(): string

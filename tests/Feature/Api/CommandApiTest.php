@@ -48,7 +48,7 @@ class CommandApiTest extends TestCase
      */
     private function send(Device $device, array $payload, ?User $user = null, ?string $key = null)
     {
-        return $this->actingAs($user ?? $this->operator)
+        return $this->actingAsVerified($user ?? $this->operator)
             ->withHeader('Idempotency-Key', $key ?? Str::random(20))
             ->postJson("/api/v1/devices/{$device->id}/commands", $payload);
     }
@@ -134,7 +134,7 @@ class CommandApiTest extends TestCase
     {
         $light = Device::factory()->create(['site_id' => $this->site->id]);
 
-        $this->actingAs($this->operator)
+        $this->actingAsVerified($this->operator)
             ->postJson("/api/v1/devices/{$light->id}/commands", ['action' => 'turn_on'])
             ->assertUnprocessable()
             ->assertJsonValidationErrors('idempotency_key');
@@ -209,9 +209,31 @@ class CommandApiTest extends TestCase
         $command = Command::firstOrFail();
         $stranger = User::factory()->withTwoFactor()->create();
 
-        $this->actingAs($stranger)->getJson("/api/v1/commands/{$command->public_id}")->assertForbidden();
-        $this->actingAs($this->operator)->getJson("/api/v1/commands/{$command->public_id}")
+        $this->actingAsVerified($stranger)->getJson("/api/v1/commands/{$command->public_id}")->assertForbidden();
+        $this->actingAsVerified($this->operator)->getJson("/api/v1/commands/{$command->public_id}")
             ->assertOk()
             ->assertJsonPath('data.status', 'executed');
+    }
+
+    public function test_targeting_parameters_cannot_redirect_a_command_to_another_entity()
+    {
+        $light = Device::factory()->create(['site_id' => $this->site->id]);
+
+        foreach (['entity_id', 'area_id', 'device_id'] as $key) {
+            $this->send($light, ['action' => 'turn_on', 'parameters' => [$key => 'light.voisin']])
+                ->assertUnprocessable()
+                ->assertJsonValidationErrors('parameters');
+        }
+
+        $this->assertSame(0, Command::count());
+    }
+
+    public function test_parameter_values_are_validated()
+    {
+        $light = Device::factory()->create(['site_id' => $this->site->id]);
+
+        $this->send($light, ['action' => 'turn_on', 'parameters' => ['brightness_pct' => 250]])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('parameters.brightness_pct');
     }
 }

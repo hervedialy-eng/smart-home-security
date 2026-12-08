@@ -26,7 +26,8 @@ class HomeAssistantGateway implements DeviceGateway
         try {
             $response = $this->client()->post(
                 "/api/services/{$domain}/{$action}",
-                ['entity_id' => $device->entity_ref, ...$parameters],
+                // La cible autorisée est posée en dernier : aucun paramètre ne peut la remplacer.
+                [...$parameters, 'entity_id' => $device->entity_ref],
             );
         } catch (ConnectionException) {
             return GatewayResult::rejected('home_assistant_unreachable');

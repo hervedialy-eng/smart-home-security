@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Listeners\RecordAuthenticationEvents;
+use App\Listeners\RecordSecondFactorProof;
 use App\Services\Devices\DeviceGateway;
 use App\Services\Devices\FakeGateway;
 use App\Services\Devices\HomeAssistantGateway;
@@ -43,6 +44,7 @@ class AppServiceProvider extends ServiceProvider
         $this->configureDefaults();
 
         Event::subscribe(RecordAuthenticationEvents::class);
+        Event::subscribe(RecordSecondFactorProof::class);
 
         RateLimiter::for('api', fn (Request $request) => Limit::perMinute(120)
             ->by($request->user()?->id ?: $request->ip()));

@@ -33,7 +33,7 @@ class DashboardTest extends TestCase
         $mine->addMember($user, SiteRole::Operator);
         Site::factory()->create(['name' => 'Autre domicile']);
 
-        $this->actingAs($user)
+        $this->actingAsVerified($user)
             ->get(route('dashboard'))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page

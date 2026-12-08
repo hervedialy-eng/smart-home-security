@@ -9,6 +9,7 @@ use App\Models\Device;
 use App\Models\User;
 use App\Services\AuditLogger;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -79,6 +80,15 @@ class CommandService
             ]);
         }
 
+        $rules = $device->kind->allowedParameters($action);
+        $unknown = array_diff(array_keys($parameters), array_keys($rules));
+
+        if ($unknown !== []) {
+            throw ValidationException::withMessages([
+                'parameters' => 'Paramètres non autorisés : '.implode(', ', $unknown).'.',
+            ]);
+        }
+
         if ($device->kind === DeviceKind::Siren && $action === 'turn_on') {
             if (! $confirmed) {
                 throw ValidationException::withMessages([
@@ -86,24 +96,25 @@ class CommandService
                 ]);
             }
 
-            $max = (int) config('smarthome.commands.siren_max_seconds');
-            $duration = $parameters['duration'] ?? null;
-
-            if (! is_int($duration) || $duration < 1 || $duration > $max) {
-                throw ValidationException::withMessages([
-                    'parameters.duration' => "La durée de la sirène doit être comprise entre 1 et {$max} secondes.",
-                ]);
-            }
+            $rules['duration'][] = 'max:'.(int) config('smarthome.commands.siren_max_seconds');
         }
 
-        if (isset($parameters['brightness_pct'])) {
-            $brightness = $parameters['brightness_pct'];
+        $validator = Validator::make(
+            $parameters,
+            $rules,
+            [
+                'duration.*' => 'La durée de la sirène doit être comprise entre 1 et '
+                    .(int) config('smarthome.commands.siren_max_seconds').' secondes.',
+                'brightness_pct.*' => 'La luminosité doit être un entier compris entre 0 et 100.',
+            ],
+        );
 
-            if (! is_int($brightness) || $brightness < 0 || $brightness > 100) {
-                throw ValidationException::withMessages([
-                    'parameters.brightness_pct' => 'La luminosité doit être comprise entre 0 et 100.',
-                ]);
-            }
+        if ($validator->fails()) {
+            throw ValidationException::withMessages(
+                collect($validator->errors()->messages())
+                    ->mapWithKeys(fn (array $messages, string $key) => ["parameters.{$key}" => $messages])
+                    ->all(),
+            );
         }
     }
 }
