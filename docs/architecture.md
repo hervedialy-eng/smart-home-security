@@ -97,7 +97,10 @@ sujets d'état MQTT (`docs.frigate.video/integrations/mqtt`).
   file critical), écouteur MQTT (battement de cœur de 30 s), Frigate, application des modes aux
   caméras, Home Assistant, disque et dernière sauvegarde. Une brique doit échouer deux fois de
   suite avant d'alerter les administrateurs (base + Web Push) ; son rétablissement est signalé
-  une fois. Page `/health` réservée aux administrateurs. Audit `health.changed`.
+  une fois. Un envoi en échec est retenté à la vérification suivante, et une sonde qui dépend
+  d'un service en panne passe en « inconnu » sans interrompre les autres. L'application des
+  modes aux caméras est calculée site par site : page et alertes limitées aux administrateurs
+  du site concerné. Page `/health` réservée aux administrateurs. Audit `health.changed`.
 - **Sauvegardes** : conteneur `backup` (profil `backup`, restic 0.18) : dump MySQL en flux,
   configurations Frigate et Home Assistant, clips Frigate ; rétention 7 jours / 4 semaines /
   6 mois, vérification d'un échantillon de 2 % des données à chaque passage. Le résultat est

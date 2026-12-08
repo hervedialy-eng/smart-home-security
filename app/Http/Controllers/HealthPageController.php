@@ -12,16 +12,19 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * Page Santé : réservée aux administrateurs d'au moins un site.
+ * Page Santé : réservée aux administrateurs d'au moins un site. Les caméras prises en
+ * compte sont limitées aux sites qu'il administre.
  */
 class HealthPageController extends Controller
 {
     public function __invoke(Request $request, SystemHealth $health): Response
     {
-        abort_unless(
-            $request->user()->sites()->wherePivot('role', SiteRole::Admin->value)->exists(),
-            403,
-        );
+        /** @var list<int> $siteIds */
+        $siteIds = $request->user()->sites()
+            ->wherePivot('role', SiteRole::Admin->value)
+            ->pluck('sites.id')->map(fn ($id) => (int) $id)->values()->all();
+
+        abort_if($siteIds === [], 403);
 
         $request->user()->unreadNotifications()
             ->where('data->kind', 'health')
@@ -31,7 +34,7 @@ class HealthPageController extends Controller
 
         return Inertia::render('health/index', [
             // État calculé à l'instant, et date de la dernière vérification planifiée.
-            'components' => array_map(fn (ComponentHealth $c) => $c->toArray(), $health->check()),
+            'components' => array_map(fn (ComponentHealth $c) => $c->toArray(), $health->check($siteIds)),
             'last_scheduled_check' => is_array($snapshot) ? ($snapshot['checked_at'] ?? null) : null,
         ]);
     }

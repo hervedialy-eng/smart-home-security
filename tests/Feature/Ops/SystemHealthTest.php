@@ -4,6 +4,7 @@ namespace Tests\Feature\Ops;
 
 use App\Enums\SiteRole;
 use App\Jobs\SyncDeviceStates;
+use App\Models\Camera;
 use App\Models\Device;
 use App\Models\Site;
 use App\Models\User;
@@ -17,7 +18,9 @@ use App\Services\Health\SystemHealth;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Testing\Fakes\NotificationFake;
 use Inertia\Testing\AssertableInertia as Assert;
+use RuntimeException;
 use Tests\TestCase;
 
 class SystemHealthTest extends TestCase
@@ -46,7 +49,7 @@ class SystemHealthTest extends TestCase
 
     private function componentStatus(string $key): HealthStatus
     {
-        foreach (app(SystemHealth::class)->check() as $component) {
+        foreach (app(SystemHealth::class)->check(Site::query()->pluck('id')->map(fn ($id) => (int) $id)->all()) as $component) {
             if ($component->key === $key) {
                 return $component->status;
             }
@@ -147,5 +150,78 @@ class SystemHealthTest extends TestCase
         (new SyncDeviceStates)->handle($gateway, app(HealthRegistry::class));
         $this->assertSame(HealthStatus::Down, $this->componentStatus('home_assistant'));
         $this->assertSame('on', $light->fresh()->status);
+    }
+
+    private function mismatchedCamera(Site $site): Camera
+    {
+        $camera = Camera::factory()->create(['site_id' => $site->id]);
+        $camera->forceFill([
+            'frigate_desired' => ['detect' => true, 'recordings' => true, 'snapshots' => true],
+            'frigate_reported' => ['detect' => false, 'recordings' => true, 'snapshots' => true],
+            'frigate_requested_at' => now()->subMinutes(10),
+            'frigate_reported_at' => now(),
+        ])->save();
+        $this->assertSame('mismatch', $camera->fresh()->frigateSyncState());
+
+        return $camera;
+    }
+
+    public function test_camera_health_is_isolated_between_sites()
+    {
+        Notification::fake();
+        $this->healthy();
+        $siteA = Site::factory()->create();
+        $siteB = Site::factory()->create();
+        $adminA = User::factory()->withTwoFactor()->create();
+        $adminB = User::factory()->withTwoFactor()->create();
+        $siteA->addMember($adminA, SiteRole::Admin);
+        $siteB->addMember($adminB, SiteRole::Admin);
+        $this->mismatchedCamera($siteB);
+
+        $cameraSync = fn (Assert $page) => $page->component('health/index')
+            ->where('components.5.key', 'camera_sync');
+        $this->actingAsVerified($adminA)->get('/health')->assertOk()
+            ->assertInertia(fn (Assert $page) => $cameraSync($page)->where('components.5.status', 'ok'));
+        $this->actingAsVerified($adminB)->get('/health')->assertOk()
+            ->assertInertia(fn (Assert $page) => $cameraSync($page)->where('components.5.status', 'down'));
+
+        $this->artisan('app:health:check');
+        $this->artisan('app:health:check');
+        Notification::assertSentToTimes($adminB, SystemHealthAlert::class, 1);
+        Notification::assertNotSentTo($adminA, SystemHealthAlert::class);
+    }
+
+    public function test_a_failing_dependency_does_not_abort_the_scan()
+    {
+        $this->healthy();
+        Cache::shouldReceive('get')->andThrow(new RuntimeException('redis indisponible'));
+        Cache::shouldReceive('put')->andThrow(new RuntimeException('redis indisponible'));
+
+        $components = app(SystemHealth::class)->platform();
+
+        $this->assertCount(8, $components);
+        $byKey = collect($components)->keyBy('key');
+        $this->assertSame(HealthStatus::Down, $byKey['cache']->status);
+        $this->assertSame(HealthStatus::Unknown, $byKey['mqtt_listener']->status);
+    }
+
+    public function test_an_alert_that_could_not_be_delivered_is_retried()
+    {
+        $this->healthy();
+        $site = Site::factory()->create();
+        $admin = User::factory()->create();
+        $site->addMember($admin, SiteRole::Admin);
+        app(MessageHandler::class)->handle('frigate/available', 'offline');
+
+        Notification::shouldReceive('send')->twice()->andThrow(new RuntimeException('push indisponible'));
+        $this->artisan('app:health:check');
+        $this->artisan('app:health:check');
+        $this->artisan('app:health:check');
+        $this->assertNull(Cache::get('health.alerted.frigate'));
+
+        Notification::swap(new NotificationFake);
+        $this->artisan('app:health:check');
+        Notification::assertSentToTimes($admin, SystemHealthAlert::class, 1);
+        $this->assertSame('down', Cache::get('health.alerted.frigate'));
     }
 }

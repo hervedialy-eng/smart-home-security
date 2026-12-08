@@ -19,21 +19,62 @@ class SystemHealth
     public function __construct(private readonly HealthRegistry $registry) {}
 
     /**
+     * État complet vu par un administrateur : briques communes à la plateforme, puis
+     * application des modes limitée aux caméras des sites indiqués.
+     *
+     * @param  list<int>  $siteIds
      * @return list<ComponentHealth>
      */
-    public function check(): array
+    public function check(array $siteIds): array
+    {
+        $components = $this->platform();
+        array_splice($components, 5, 0, [$this->cameraSync($siteIds)]);
+
+        return $components;
+    }
+
+    /**
+     * Briques partagées par tous les sites (aucune donnée propre à un site).
+     *
+     * @return list<ComponentHealth>
+     */
+    public function platform(): array
     {
         return [
-            $this->database(),
-            $this->cache(),
-            $this->queue(),
-            $this->listener(),
-            $this->frigate(),
-            $this->cameraSync(),
-            $this->homeAssistant(),
-            $this->disk(),
-            $this->backup(),
+            $this->guard('database', 'Base de données', fn () => $this->database()),
+            $this->guard('cache', 'Cache et sessions', fn () => $this->cache()),
+            $this->guard('queue', 'Files de traitement', fn () => $this->queue()),
+            $this->guard('mqtt_listener', 'Réception des événements (MQTT)', fn () => $this->listener()),
+            $this->guard('frigate', 'Frigate (vidéo)', fn () => $this->frigate()),
+            $this->guard('home_assistant', 'Home Assistant (domotique)', fn () => $this->homeAssistant()),
+            $this->guard('disk', 'Espace disque', fn () => $this->disk()),
+            $this->guard('backup', 'Sauvegarde', fn () => $this->backup()),
         ];
+    }
+
+    /**
+     * Application des modes, limitée aux caméras des sites indiqués (isolement des sites).
+     *
+     * @param  list<int>  $siteIds
+     */
+    public function cameraSync(array $siteIds): ComponentHealth
+    {
+        return $this->guard('camera_sync', 'Modes appliqués aux caméras', fn () => $this->cameraSyncFor($siteIds));
+    }
+
+    /**
+     * Une sonde qui dépend d'un service en panne (cache, base) ne doit pas interrompre
+     * la vérification des autres briques : elle passe en « inconnu ».
+     *
+     * @param  callable(): ComponentHealth  $probe
+     */
+    private function guard(string $key, string $name, callable $probe): ComponentHealth
+    {
+        try {
+            return $probe();
+        } catch (Throwable) {
+            return new ComponentHealth($key, $name, HealthStatus::Unknown, 'Vérification impossible');
+        }
     }
 
     private function database(): ComponentHealth
@@ -102,9 +143,12 @@ class SystemHealth
         };
     }
 
-    private function cameraSync(): ComponentHealth
+    /**
+     * @param  list<int>  $siteIds
+     */
+    private function cameraSyncFor(array $siteIds): ComponentHealth
     {
-        $cameras = Camera::query()->whereNotNull('frigate_desired')->get();
+        $cameras = Camera::query()->whereIn('site_id', $siteIds)->whereNotNull('frigate_desired')->get();
         $mismatch = $cameras->filter(fn (Camera $c) => $c->frigateSyncState() === 'mismatch')->count();
         $stale = $cameras->filter(fn (Camera $c) => $c->frigateSyncState() === 'pending'
             && $c->frigate_requested_at?->lt(now()->subMinutes(2)))->count();
