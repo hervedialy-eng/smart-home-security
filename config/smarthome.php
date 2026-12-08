@@ -104,7 +104,7 @@ return [
     | fichier d'état déposé par le conteneur ; il n'a aucun accès au dépôt restic.
     */
     'backup' => [
-        'status_file' => env('BACKUP_STATUS_FILE', storage_path('app/backup-status/status.json')),
+        'status_file' => env('BACKUP_STATUS_PATH', storage_path('app/backup-status/status.json')),
         'max_age_hours' => (int) env('BACKUP_MAX_AGE_HOURS', 26),
     ],
 

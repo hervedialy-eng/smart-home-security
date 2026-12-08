@@ -57,7 +57,8 @@ x-app: &app
         ALERT_CHANNELS: database,webpush
         VAPID_PUBLIC_KEY_FILE: /run/secrets/vapid_public_key
         VAPID_PRIVATE_KEY_FILE: /run/secrets/vapid_private_key
-        BACKUP_STATUS_FILE: /var/backup-status/status.json
+        # Suffixe _PATH et non _FILE : _FILE est réservé aux secrets lus par entrypoint.sh.
+        BACKUP_STATUS_PATH: /var/backup-status/status.json
     secrets:
         [
             mysql_password,
