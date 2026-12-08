@@ -63,7 +63,20 @@ class LiveStreamTest extends TestCase
         [$camera, $user] = $this->cameraFor(SiteRole::Viewer);
         $url = $this->actingAsVerified($user)->postJson("/api/v1/cameras/{$camera->id}/live")->json('data.url');
 
-        $this->actingAsVerified($user)->authorize($url)->assertNoContent();
+        $this->actingAsVerified($user)->authorize($url)->assertNoContent()->assertHeader('X-Live-Src', 'entree');
+    }
+
+    public function test_duplicate_source_parameters_are_refused()
+    {
+        [$camera, $user] = $this->cameraFor(SiteRole::Viewer);
+        Camera::factory()->create(['frigate_name' => 'voisin']);
+        $token = app(LiveStreamToken::class)->issue($user, $camera);
+        $this->actingAsVerified($user);
+
+        $this->authorize("/live/ws?src=voisin&src=entree&token={$token}")->assertForbidden();
+        $this->authorize("/live/ws?src=entree&token={$token}&src=voisin")->assertForbidden();
+        $this->authorize("/live/ws?src[]=entree&token={$token}")->assertForbidden();
+        $this->authorize("/live/ws?token={$token}&src=entree")->assertForbidden();
     }
 
     public function test_subrequest_refuses_another_user_session()

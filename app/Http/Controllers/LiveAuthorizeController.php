@@ -25,15 +25,13 @@ class LiveAuthorizeController extends Controller
             return response()->noContent(403);
         }
 
-        $path = parse_url($original, PHP_URL_PATH);
-        parse_str((string) parse_url($original, PHP_URL_QUERY), $query);
-
-        // Forme exacte : /live/ws?src=<caméra>&token=<jeton>, rien d'autre ne passe vers go2rtc.
-        if ($path !== '/live/ws' || array_keys($query) !== ['src', 'token']
-            || ! is_string($query['src']) || ! is_string($query['token'])
-            || ! preg_match('/^[A-Za-z0-9_-]{1,64}$/', $query['src'])) {
+        // Forme exacte, vérifiée sur la chaîne brute (pas de parse_str, qui garde le dernier
+        // doublon alors que nginx lit le premier) : /live/ws?src=<caméra>&token=<jeton>.
+        if (! preg_match('#^/live/ws\?src=([A-Za-z0-9_-]{1,64})&token=([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$#', $original, $m)) {
             return response()->noContent(403);
         }
+
+        $query = ['src' => $m[1], 'token' => $m[2]];
 
         $user = $request->user();
 
@@ -54,6 +52,7 @@ class LiveAuthorizeController extends Controller
             return response()->noContent(403);
         }
 
-        return response()->noContent();
+        // nginx ne relaie que cette valeur à Frigate (auth_request_set), jamais l'URL du client.
+        return response()->noContent()->header('X-Live-Src', $camera->frigate_name);
     }
 }
