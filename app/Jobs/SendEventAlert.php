@@ -41,7 +41,7 @@ class SendEventAlert implements ShouldQueue
         }
 
         $recipients = $event->site->members()->get()
-            ->filter(fn (User $user) => $user->roleOn($event->site)?->canViewMedia());
+            ->filter(fn (User $user): bool => (bool) $user->roleOn($event->site)?->canViewMedia());
 
         $channels = config('smarthome.alerts.channels');
         $delivered = 0;

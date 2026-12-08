@@ -62,9 +62,9 @@ class EventSearch
             array_values(array_filter(SiteRole::cases(), fn (SiteRole $role) => $role->canViewMedia())),
         );
 
-        return $user->sites()->wherePivotIn('role', $roles)->pluck('sites.id')
-            ->map(fn ($id): int => (int) $id)
-            ->values()
-            ->all();
+        return array_values(array_map(
+            intval(...),
+            $user->sites()->wherePivotIn('role', $roles)->pluck('sites.id')->all(),
+        ));
     }
 }
