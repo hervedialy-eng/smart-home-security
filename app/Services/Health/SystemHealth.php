@@ -184,6 +184,9 @@ class SystemHealth
 
     private function since(Carbon $time): string
     {
-        return $time->locale('fr')->diffForHumans();
+        // locale() avec argument fixe la langue de l'instance (son retour est typé static|string).
+        $time->locale('fr');
+
+        return $time->diffForHumans();
     }
 }
