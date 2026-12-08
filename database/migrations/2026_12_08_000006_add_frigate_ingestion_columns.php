@@ -13,6 +13,8 @@ return new class extends Migration
             // (nom reconnu, plaque) : la reconnaissance faciale reste désactivée.
             $table->json('objects')->nullable()->after('label');
             $table->json('zones')->nullable()->after('objects');
+            // Décision de conservation de l'incident : s'applique aussi aux médias arrivés après la revue.
+            $table->boolean('evidence_protected')->default(false)->after('review_note');
         });
 
         Schema::table('media', function (Blueprint $table) {

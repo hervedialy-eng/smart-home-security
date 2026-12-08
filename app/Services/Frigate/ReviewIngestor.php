@@ -118,7 +118,12 @@ class ReviewIngestor
     {
         $event->media()->firstOrCreate(
             ['kind' => $kind],
-            ['uri' => $uri, 'status' => MediaStatus::Available, 'retention_until' => $retention],
+            [
+                'uri' => $uri,
+                'status' => MediaStatus::Available,
+                'retention_until' => $retention,
+                'protected' => $event->evidence_protected,
+            ],
         );
     }
 

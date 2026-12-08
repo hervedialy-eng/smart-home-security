@@ -29,6 +29,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $reviewed_by
  * @property Carbon|null $reviewed_at
  * @property string|null $review_note
+ * @property bool $evidence_protected
  */
 #[Fillable(['camera_id', 'zone_id', 'source_event_id', 'type', 'label', 'objects', 'zones', 'confidence', 'started_at', 'ended_at'])]
 class Event extends Model
@@ -36,12 +37,13 @@ class Event extends Model
     /** @use HasFactory<EventFactory> */
     use HasFactory;
 
-    protected $attributes = ['review_status' => 'detected'];
+    protected $attributes = ['review_status' => 'detected', 'evidence_protected' => false];
 
     protected function casts(): array
     {
         return [
             'review_status' => EventReviewStatus::class,
+            'evidence_protected' => 'boolean',
             'objects' => 'array',
             'zones' => 'array',
             'confidence' => 'float',

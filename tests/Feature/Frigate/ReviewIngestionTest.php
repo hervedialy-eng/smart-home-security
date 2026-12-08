@@ -12,11 +12,14 @@ use App\Models\Camera;
 use App\Models\Event;
 use App\Models\Site;
 use App\Models\User;
+use App\Services\EventReviewService;
 use App\Services\Frigate\IngestionOutcome;
 use App\Services\Frigate\InvalidFrigateMessage;
 use App\Services\Frigate\ReviewIngestor;
 use App\Services\Frigate\ReviewMessage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Notifications\Events\NotificationSent;
+use Illuminate\Support\Facades\Event as EventFacade;
 use Illuminate\Support\Facades\Queue;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -174,6 +177,37 @@ class ReviewIngestionTest extends TestCase
 
         $this->assertSame(IngestionOutcome::IgnoredUnknownCamera, $this->ingest(self::payload('new', ['camera' => 'inconnue'])));
         $this->assertSame(0, Event::count());
+    }
+
+    public function test_clip_arriving_after_confirmation_is_protected()
+    {
+        Queue::fake();
+        $this->camera();
+        $this->ingest(self::payload('new'));
+
+        $event = Event::sole();
+        app(EventReviewService::class)->review(User::factory()->create(), $event, EventReviewStatus::Confirmed);
+        app(EventReviewService::class)->review(User::factory()->create(), $event->fresh(), EventReviewStatus::Closed);
+
+        $this->ingest(self::payload('end', ['end_time' => 1733650030.5]));
+
+        $this->assertTrue($event->media()->where('kind', MediaKind::Clip)->sole()->protected);
+    }
+
+    public function test_alert_job_never_overwrites_a_review_made_during_delivery()
+    {
+        $camera = $this->camera();
+        $camera->site->addMember(User::factory()->create(), SiteRole::Admin);
+
+        // Un opérateur qualifie l'incident pendant que l'alerte part.
+        EventFacade::listen(NotificationSent::class, function (NotificationSent $sent) {
+            Event::query()->whereKey($sent->notification->event->id)
+                ->update(['review_status' => EventReviewStatus::FalseAlarm]);
+        });
+
+        $this->ingest(self::payload('new'));
+
+        $this->assertSame(EventReviewStatus::FalseAlarm, Event::sole()->review_status);
     }
 
     public function test_camera_name_shared_by_two_sites_is_refused()

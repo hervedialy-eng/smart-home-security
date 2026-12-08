@@ -72,8 +72,12 @@ class SendEventAlert implements ShouldQueue
             }
         }
 
-        if ($event->review_status === EventReviewStatus::Detected && $delivered > 0) {
-            $event->forceFill(['review_status' => EventReviewStatus::Notified])->save();
+        if ($delivered > 0) {
+            // Mise à jour conditionnelle : une revue humaine faite pendant l'envoi n'est jamais écrasée.
+            Event::query()
+                ->whereKey($event->id)
+                ->where('review_status', EventReviewStatus::Detected)
+                ->update(['review_status' => EventReviewStatus::Notified]);
         }
 
         $audit->record('alert.sent', $event, [

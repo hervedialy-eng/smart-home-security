@@ -37,6 +37,8 @@ class EventReviewService
             ])->save();
 
             if ($target === EventReviewStatus::Confirmed) {
+                // Mémorisé sur l'incident : un clip arrivé plus tard sera lui aussi protégé.
+                $event->forceFill(['evidence_protected' => true])->save();
                 $event->media()->update(['protected' => true]);
             }
 
