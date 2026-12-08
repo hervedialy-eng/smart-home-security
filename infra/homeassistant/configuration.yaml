@@ -1,0 +1,27 @@
+# Home Assistant (Container) : configuration minimale de développement.
+default_config:
+
+http:
+  # Accessible uniquement depuis le réseau Docker privé (Laravel).
+  use_x_forwarded_for: false
+  ip_ban_enabled: true
+  login_attempts_threshold: 5
+
+# Appareils fictifs pour les tests de commandes (remplacés par les intégrations réelles).
+template:
+  - light:
+      - name: "Salon (fictif)"
+        unique_id: fake_light_salon
+        state: "{{ is_state('input_boolean.fake_light_salon', 'on') }}"
+        turn_on:
+          action: input_boolean.turn_on
+          target:
+            entity_id: input_boolean.fake_light_salon
+        turn_off:
+          action: input_boolean.turn_off
+          target:
+            entity_id: input_boolean.fake_light_salon
+
+input_boolean:
+  fake_light_salon:
+    name: Lumière salon fictive

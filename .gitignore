@@ -46,3 +46,6 @@ yarn-error.log
 # Fichiers locaux (non versionnés)
 /composer.local.json
 /composer.local.lock
+
+# Configuration locale Frigate (peut contenir des URL de flux)
+/infra/frigate/config.yml

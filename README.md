@@ -1,27 +1,44 @@
-# Laravel + React Starter Kit
+# Smart Home Security
 
-## Introduction
+Plateforme Cloud de vidéosurveillance et de domotique résidentielle : direct authentifié,
+détection (Frigate), enregistrements événementiels, modes, commandes de dissuasion et audit.
 
-Our React starter kit provides a robust, modern starting point for building Laravel applications with a React frontend using [Inertia](https://inertiajs.com).
+> État : **Sprint 1 (socle)**. Développement avec flux et appareils fictifs uniquement.
+> Aucune donnée réelle avant validation réseau, sécurité et conformité (ARTCI).
 
-Inertia allows you to build modern, single-page React applications using classic server-side routing and controllers. This lets you enjoy the frontend power of React combined with the incredible backend productivity of Laravel and lightning-fast Vite compilation.
+## Démarrage rapide (sans Docker)
 
-This React starter kit utilizes React 19, TypeScript, Tailwind, and the [shadcn/ui](https://ui.shadcn.com) and [radix-ui](https://www.radix-ui.com) component libraries.
+```bash
+composer install
+cp .env.example .env && php artisan key:generate
+touch database/database.sqlite && php artisan migrate
+npm install && npm run build
+php artisan app:create-admin vous@example.com --name="Votre nom" --site="Domicile"
+php artisan serve
+```
 
-## Official Documentation
+À la première connexion, l'application impose l'activation de la double authentification
+(application TOTP) ou d'une passkey.
 
-Documentation for all Laravel starter kits can be found on the [Laravel website](https://laravel.com/docs/starter-kits).
+## Environnement complet (Docker, flux fictif)
 
-## Contributing
+```bash
+scripts/dev-secrets.sh                       # secrets locaux dans infra/secrets/ (non versionnés)
+docker compose -f infra/compose.yaml up -d   # nginx, app, worker, MySQL, Redis, Mosquitto
+docker compose -f infra/compose.yaml --profile video --profile domotique up -d   # + Frigate, Home Assistant
+```
 
-Thank you for considering contributing to our starter kit! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+L'application est servie sur http://127.0.0.1:8080. Aucun autre port n'est publié.
 
-All contributions to the Starter Kits from now on should be made through [Maestro](https://github.com/laravel/maestro).
+## Tests et qualité
 
-## Code of Conduct
+```bash
+composer test                     # Pint, Larastan, PHPUnit
+npm run check && npm run types:check
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Documentation
 
-## License
-
-The Laravel + React starter kit is open-sourced software licensed under the MIT license.
+- [AGENTS.md](AGENTS.md) : règles de sécurité et de contribution
+- [docs/architecture.md](docs/architecture.md) : architecture, rôles, API
+- [docs/versions.md](docs/versions.md) : inventaire des versions épinglées

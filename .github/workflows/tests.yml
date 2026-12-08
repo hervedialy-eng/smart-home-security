@@ -22,17 +22,79 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
-          php-version: '8.3'
+          php-version: '8.5'
           tools: composer:v2
           coverage: none
 
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: '22'
+          node-version: '26'
 
       - name: Setup Application
         run: composer setup
 
       - name: Run CI Checks
         run: composer ci:check
+
+  security:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Secret scan (gitleaks)
+        run: |
+          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.30.0 \
+            git /repo --redact --no-banner --exit-code 1
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.5'
+          tools: composer:v2
+          coverage: none
+
+      - name: Composer audit
+        run: composer audit --locked --no-interaction
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '26'
+
+      - name: npm audit (high and critical)
+        run: npm audit --audit-level=high --omit=dev
+
+  infra:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Validate Compose (placeholder secrets)
+        working-directory: infra
+        run: |
+          for f in mysql_password mysql_root_password redis_password frigate_mqtt_password mosquitto_passwd; do
+            echo placeholder > "secrets/$f"
+          done
+          cp frigate/config.example.yml frigate/config.yml
+          docker compose -f compose.yaml --profile video --profile domotique config --quiet
+
+      - name: Only nginx publishes a port, on localhost
+        working-directory: infra
+        run: |
+          published=$(docker compose -f compose.yaml --profile video --profile domotique config --format json \
+            | jq -r '.services | to_entries[] | select(.value.ports != null) | .key + "=" + (.value.ports | map(.host_ip // "0.0.0.0") | join(","))')
+          echo "$published"
+          test "$published" = "nginx=127.0.0.1"
+
+      - name: Build application image
+        run: docker build -f infra/docker/php/Dockerfile --target prod -t smarthome-app:ci .
