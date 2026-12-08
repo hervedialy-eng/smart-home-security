@@ -53,6 +53,13 @@ return [
     ],
 
     /*
+    | Direct (go2rtc via nginx). Le navigateur coupe le flux après cette durée.
+    */
+    'live' => [
+        'max_duration_seconds' => (int) env('LIVE_MAX_DURATION_SECONDS', 300),
+    ],
+
+    /*
     | Courtier MQTT (Mosquitto). Compte « laravel » en lecture sur frigate/#.
     */
     'mqtt' => [
@@ -62,17 +69,20 @@ return [
         // Secret : jamais journalisé ni exposé.
         'password' => env('MQTT_PASSWORD'),
         'client_id' => env('MQTT_CLIENT_ID', 'smarthome-laravel'),
+        // « fake » en tests et sans courtier ; « broker » en conteneur.
+        'publisher' => env('MQTT_PUBLISHER', 'fake'),
         'topic_prefix' => env('FRIGATE_TOPIC_PREFIX', 'frigate'),
         // Au-delà, le message est rejeté sans être décodé.
         'max_payload_bytes' => (int) env('MQTT_MAX_PAYLOAD_BYTES', 65536),
     ],
 
     /*
-    | Alertes. « database » alimente l'interface ; « mail » nécessite un
-    | serveur SMTP configuré. Aucune image n'est jamais jointe à une alerte.
+    | Alertes. « database » alimente l'interface ; « webpush » prévient les
+    | téléphones abonnés (clés VAPID requises) ; « mail » nécessite un serveur SMTP.
+    | Aucune image n'est jamais jointe à une alerte.
     */
     'alerts' => [
-        'channels' => array_values(array_filter(explode(',', (string) env('ALERT_CHANNELS', 'database')))),
+        'channels' => array_values(array_filter(explode(',', (string) env('ALERT_CHANNELS', 'database,webpush')))),
         // Sévérités Frigate qui déclenchent une alerte quand le site est armé.
         'severities' => ['alert'],
     ],

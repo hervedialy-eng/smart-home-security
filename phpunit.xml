@@ -29,6 +29,7 @@
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="DEVICE_GATEWAY" value="fake"/>
+        <env name="MQTT_PUBLISHER" value="fake"/>
         <env name="REQUIRE_SECOND_FACTOR" value="true"/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="PULSE_ENABLED" value="false"/>

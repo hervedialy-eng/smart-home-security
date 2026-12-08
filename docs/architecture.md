@@ -63,8 +63,26 @@ Frigate --MQTT frigate/reviews (QoS 1)--> app:frigate-listen --file critical--> 
 - **Revue** : détecté/notifié → en revue → confirmé / fausse alerte / ignoré → clos.
   Une intrusion confirmée protège ses médias ; la revue acquitte les alertes en attente.
 
+## Sprint 3 : modes, direct, notifications
+
+- **Modes vers Frigate** : tout changement de mode met en file `PropagateSiteMode` (file critical),
+  qui publie `frigate/<caméra>/{detect,recordings,snapshots}/set` (ON/OFF ; tout OFF en
+  confidentialité). L'état réel vient de `frigate/<caméra>/<fonction>/state`, reçu par
+  `app:frigate-listen` : la caméra n'est « confirmée » que si chaque fonction correspond.
+- **Direct** : `POST /api/v1/cameras/{id}/live` (rôle autorisé, site hors confidentialité, audit
+  `live.started`) renvoie `/live/ws?src=<caméra>&token=<jeton 30 s>`. nginx fait un
+  `auth_request` vers `/internal/live/authorize` (location `internal`) : forme exacte de l'URL,
+  jeton HMAC, même utilisateur que la session, second facteur, mode rechargé. Seul ce chemin
+  atteint le relais MSE interne de Frigate ; ni cookie ni API go2rtc ne sont exposés.
+  Le navigateur coupe le flux après `LIVE_MAX_DURATION_SECONDS` (300 s par défaut).
+- **Notifications téléphone** : Web Push (VAPID, charge chiffrée RFC 8291), service worker
+  `public/sw.js` sans cache. Abonnements limités aux services push connus (anti-SSRF), clés du
+  navigateur chiffrées au repos. Alerte = objet + caméra + lien interne, jamais d'image.
+
+À vérifier au premier démarrage réel : chemin `/live/mse/api/ws` du relais Frigate 0.18 et
+sujets d'état MQTT (`docs.frigate.video/integrations/mqtt`).
+
 ## Prochains sprints
 
-- **Sprint 3** : direct authentifié (nginx `auth_request` + jeton court vers go2rtc),
-  propagation des modes à Frigate, notifications Web Push et Telegram, Reverb, Horizon.
 - **Sprint 4** : santé système, sauvegarde/restauration restic, purge selon rétention, mode dégradé.
+- **Sprint 5** : règles et scénarios (dissuasion avec confirmation), Reverb (temps réel), Horizon.

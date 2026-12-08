@@ -13,6 +13,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
+use NotificationChannels\WebPush\WebPushChannel;
 use Throwable;
 
 /**
@@ -23,6 +24,9 @@ use Throwable;
 class SendEventAlert implements ShouldQueue
 {
     use Queueable;
+
+    /** Nom de canal configurable -> classe de canal Laravel. */
+    private const array CHANNELS = ['webpush' => WebPushChannel::class];
 
     public int $tries = 3;
 
@@ -49,6 +53,11 @@ class SendEventAlert implements ShouldQueue
 
         foreach ($recipients as $user) {
             foreach ($channels as $channel) {
+                // Pas d'appareil abonné : aucun envoi push à tracer pour ce membre.
+                if ($channel === 'webpush' && $user->pushSubscriptions()->doesntExist()) {
+                    continue;
+                }
+
                 $delivery = AlertDelivery::query()->firstOrCreate([
                     'event_id' => $event->id,
                     'user_id' => $user->id,
@@ -60,7 +69,7 @@ class SendEventAlert implements ShouldQueue
                 }
 
                 try {
-                    Notification::sendNow($user, new IntrusionAlert($event), [$channel]);
+                    Notification::sendNow($user, new IntrusionAlert($event), [self::CHANNELS[$channel] ?? $channel]);
                     $delivery->update(['state' => AlertDeliveryState::Delivered, 'delivered_at' => now(), 'error' => null]);
                     $delivered++;
                 } catch (Throwable $e) {

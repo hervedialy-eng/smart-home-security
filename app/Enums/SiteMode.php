@@ -48,4 +48,17 @@ enum SiteMode: string
     {
         return $this->isArmed();
     }
+
+    /**
+     * État attendu de Frigate pour chaque caméra du site. En confidentialité,
+     * détection, enregistrement et captures sont coupés.
+     *
+     * @return array{detect: bool, recordings: bool, snapshots: bool}
+     */
+    public function frigateFeatures(): array
+    {
+        $on = $this !== self::Privacy;
+
+        return ['detect' => $on, 'recordings' => $on, 'snapshots' => $on];
+    }
 }

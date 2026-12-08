@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { BellRing, LayoutGrid } from 'lucide-react';
+import { BellRing, LayoutGrid, Video } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
 import { index as eventsIndex } from '@/routes/events';
+import { index as liveIndex } from '@/routes/live';
 import type { NavItem } from '@/types';
 
 export function AppSidebar() {
@@ -24,6 +25,11 @@ export function AppSidebar() {
             title: 'Tableau de bord',
             href: dashboard(),
             icon: LayoutGrid,
+        },
+        {
+            title: 'Direct',
+            href: liveIndex(),
+            icon: Video,
         },
         {
             title: 'Événements',

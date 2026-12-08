@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\SiteMode;
+use App\Jobs\PropagateSiteMode;
 use App\Models\Site;
 use App\Models\User;
 
@@ -29,7 +30,9 @@ class SiteModeService
             'to' => $mode->value,
         ], $site, $actor);
 
-        // Sprint 2 : propagation à Frigate (profils, MQTT) et diffusion Reverb.
+        PropagateSiteMode::dispatch($site->id, $mode)
+            ->onQueue(config('smarthome.queues.critical'))
+            ->afterCommit();
 
         return $site;
     }

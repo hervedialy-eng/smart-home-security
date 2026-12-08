@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Settings\NotificationController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
 /* @chisel-password-confirmation */
@@ -28,6 +29,17 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('user-password.update');
 
     Route::inertia('settings/appearance', 'settings/appearance')->name('appearance.edit');
+});
+
+Route::middleware(['auth', 'verified', 'second-factor'])->group(function () {
+    Route::get('settings/notifications', [NotificationController::class, 'edit'])->name('notifications.edit');
+    Route::post('settings/notifications/push', [NotificationController::class, 'store'])
+        ->middleware('throttle:10,1')
+        ->name('notifications.push.store');
+    Route::delete('settings/notifications/push', [NotificationController::class, 'destroy'])->name('notifications.push.destroy');
+    Route::post('settings/notifications/test', [NotificationController::class, 'test'])
+        ->middleware('throttle:3,1')
+        ->name('notifications.test');
 });
 
 /* @chisel-passkeys */

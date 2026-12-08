@@ -5,6 +5,7 @@ namespace App\Notifications;
 use App\Models\Event;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use NotificationChannels\WebPush\WebPushMessage;
 
 /**
  * Alerte d'intrusion. Ne contient jamais d'image ni de lien direct vers un média :
@@ -54,6 +55,21 @@ class IntrusionAlert extends Notification
             'title' => $this->title(),
             'started_at' => $this->event->started_at->toIso8601String(),
         ];
+    }
+
+    /**
+     * Charge utile chiffrée de bout en bout (RFC 8291). Aucune image, aucun nom de
+     * personne : seulement l'objet détecté, la caméra et le lien vers l'événement.
+     */
+    public function toWebPush(object $notifiable, Notification $notification): WebPushMessage
+    {
+        return (new WebPushMessage)
+            ->title('Alerte : '.$this->event->site->name)
+            ->body($this->title())
+            ->tag('event-'.$this->event->id)
+            ->requireInteraction()
+            ->options(['TTL' => 3600, 'urgency' => 'high'])
+            ->data(['url' => route('events.show', $this->event, false)]);
     }
 
     public function toMail(object $notifiable): MailMessage

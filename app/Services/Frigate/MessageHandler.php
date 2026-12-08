@@ -3,6 +3,7 @@
 namespace App\Services\Frigate;
 
 use App\Jobs\IngestFrigateReview;
+use App\Models\Camera;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use JsonException;
@@ -29,6 +30,8 @@ class MessageHandler
             $this->review($payload);
         } elseif ($topic === "{$prefix}/available") {
             $this->availability($payload);
+        } elseif (preg_match('#^'.preg_quote($prefix, '#').'/([A-Za-z0-9_-]{1,64})/(detect|recordings|snapshots)/state$#', $topic, $m)) {
+            $this->featureState($m[1], $m[2], $payload);
         }
     }
 
@@ -48,6 +51,28 @@ class MessageHandler
         }
 
         IngestFrigateReview::dispatch($message)->onQueue(config('smarthome.queues.critical'));
+    }
+
+    /**
+     * Frigate publie l'état réel de chaque fonction : c'est la preuve d'exécution.
+     */
+    private function featureState(string $camera, string $feature, string $payload): void
+    {
+        if (! in_array($payload, ['ON', 'OFF'], true)) {
+            return;
+        }
+
+        $cameras = Camera::query()->where('frigate_name', $camera)->limit(2)->get();
+        $model = $cameras->first();
+
+        // Nom inconnu ou présent sur plusieurs sites : on ne devine pas.
+        if ($model === null || $cameras->count() !== 1) {
+            return;
+        }
+        $model->forceFill([
+            'frigate_reported' => [...($model->frigate_reported ?? []), $feature => $payload === 'ON'],
+            'frigate_reported_at' => now(),
+        ])->save();
     }
 
     private function availability(string $payload): void

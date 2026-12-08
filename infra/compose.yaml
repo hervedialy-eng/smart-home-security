@@ -48,7 +48,21 @@ x-app: &app
         SESSION_DRIVER: redis
         DEVICE_GATEWAY: fake
         FRIGATE_URL: http://frigate:5000
-    secrets: [mysql_password, redis_password]
+        MQTT_HOST: mosquitto
+        MQTT_USERNAME: laravel
+        MQTT_PASSWORD_FILE: /run/secrets/laravel_mqtt_password
+        MQTT_PUBLISHER: broker
+        ALERT_CHANNELS: database,webpush
+        VAPID_PUBLIC_KEY_FILE: /run/secrets/vapid_public_key
+        VAPID_PRIVATE_KEY_FILE: /run/secrets/vapid_private_key
+    secrets:
+        [
+            mysql_password,
+            redis_password,
+            laravel_mqtt_password,
+            vapid_public_key,
+            vapid_private_key,
+        ]
     networks: [backend]
     depends_on:
         mysql: { condition: service_healthy }
@@ -79,26 +93,11 @@ services:
             --queue=critical,normal,media,enrichment
             --sleep=1 --tries=1 --max-time=3600
 
-    # Consommateur MQTT : revues Frigate -> file critique. Compte « laravel » en lecture seule sur frigate/#.
+    # Consommateur MQTT : revues et états Frigate -> file critique.
+    # Compte « laravel » : lecture sur frigate/#, écriture limitée aux sujets */set (ACL).
     frigate-listener:
         <<: *app
         command: php artisan app:frigate-listen
-        environment:
-            APP_ENV: local
-            APP_DEBUG: 'true'
-            DB_CONNECTION: mysql
-            DB_HOST: mysql
-            DB_DATABASE: smarthome
-            DB_USERNAME: smarthome
-            DB_PASSWORD_FILE: /run/secrets/mysql_password
-            REDIS_HOST: redis
-            REDIS_PASSWORD_FILE: /run/secrets/redis_password
-            CACHE_STORE: redis
-            QUEUE_CONNECTION: redis
-            MQTT_HOST: mosquitto
-            MQTT_USERNAME: laravel
-            MQTT_PASSWORD_FILE: /run/secrets/laravel_mqtt_password
-        secrets: [mysql_password, redis_password, laravel_mqtt_password]
         depends_on:
             mysql: { condition: service_healthy }
             redis: { condition: service_healthy }
@@ -204,3 +203,7 @@ secrets:
         file: ./secrets/frigate_mqtt_password
     laravel_mqtt_password:
         file: ./secrets/laravel_mqtt_password
+    vapid_public_key:
+        file: ./secrets/vapid_public_key
+    vapid_private_key:
+        file: ./secrets/vapid_private_key
