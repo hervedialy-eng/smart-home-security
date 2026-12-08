@@ -175,7 +175,7 @@ services:
 
     mosquitto:
         <<: *hardening
-        image: eclipse-mosquitto:${MOSQUITTO_TAG:-2.1.4}
+        image: eclipse-mosquitto:${MOSQUITTO_TAG:-2.1.4-alpine}
         volumes:
             - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
             - ./mosquitto/acl:/mosquitto/config/acl:ro

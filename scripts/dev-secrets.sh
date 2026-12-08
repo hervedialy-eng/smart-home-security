@@ -34,7 +34,7 @@ fi
 if [ ! -s "$dir/mosquitto_passwd" ]; then
     : >"$dir/mosquitto_passwd"
     for user in frigate laravel homeassistant; do
-        docker run --rm -v "$dir:/secrets" "eclipse-mosquitto:${MOSQUITTO_TAG:-2.1.4}" \
+        docker run --rm -v "$dir:/secrets" "eclipse-mosquitto:${MOSQUITTO_TAG:-2.1.4-alpine}" \
             mosquitto_passwd -b /secrets/mosquitto_passwd "$user" "$(cat "$dir/${user}_mqtt_password")"
     done
     echo "créé : infra/secrets/mosquitto_passwd"
