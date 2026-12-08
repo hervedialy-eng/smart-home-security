@@ -1,0 +1,3 @@
+# Faux positifs vérifiés, un par ligne (empreinte exacte, jamais de règle entière).
+# 4964c75 : « MQTT_PASSWORD= » vide dans .env.example, suivi de la ligne suivante, pris pour une clé.
+4964c75be8cbdacd76a6c84b287d9b139e22d2e9:.env.example:generic-api-key:86

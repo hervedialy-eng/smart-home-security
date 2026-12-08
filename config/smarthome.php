@@ -42,4 +42,39 @@ return [
         'timeout' => (int) env('HOME_ASSISTANT_TIMEOUT', 5),
     ],
 
+    /*
+    | Frigate (NVR). L'API (port 5000, sans authentification) n'est joignable que
+    | sur le réseau interne : Laravel relaie les médias après contrôle d'accès.
+    */
+    'frigate' => [
+        'url' => env('FRIGATE_URL', 'http://frigate:5000'),
+        'timeout' => (int) env('FRIGATE_TIMEOUT', 10),
+        'retention_days' => (int) env('FRIGATE_RETENTION_DAYS', 30),
+    ],
+
+    /*
+    | Courtier MQTT (Mosquitto). Compte « laravel » en lecture sur frigate/#.
+    */
+    'mqtt' => [
+        'host' => env('MQTT_HOST', 'mosquitto'),
+        'port' => (int) env('MQTT_PORT', 1883),
+        'username' => env('MQTT_USERNAME', 'laravel'),
+        // Secret : jamais journalisé ni exposé.
+        'password' => env('MQTT_PASSWORD'),
+        'client_id' => env('MQTT_CLIENT_ID', 'smarthome-laravel'),
+        'topic_prefix' => env('FRIGATE_TOPIC_PREFIX', 'frigate'),
+        // Au-delà, le message est rejeté sans être décodé.
+        'max_payload_bytes' => (int) env('MQTT_MAX_PAYLOAD_BYTES', 65536),
+    ],
+
+    /*
+    | Alertes. « database » alimente l'interface ; « mail » nécessite un
+    | serveur SMTP configuré. Aucune image n'est jamais jointe à une alerte.
+    */
+    'alerts' => [
+        'channels' => array_values(array_filter(explode(',', (string) env('ALERT_CHANNELS', 'database')))),
+        // Sévérités Frigate qui déclenchent une alerte quand le site est armé.
+        'severities' => ['alert'],
+    ],
+
 ];
