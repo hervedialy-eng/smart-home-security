@@ -1,0 +1,64 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\EventReviewStatus;
+use Database\Factories\EventFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
+
+/**
+ * Événement de détection (alerte ou détection Frigate).
+ *
+ * @property int $id
+ * @property int $site_id
+ * @property int $camera_id
+ * @property string $source_event_id
+ * @property string $type
+ * @property string|null $label
+ * @property float|null $confidence
+ * @property Carbon $started_at
+ * @property Carbon|null $ended_at
+ * @property EventReviewStatus $review_status
+ */
+#[Fillable(['camera_id', 'zone_id', 'source_event_id', 'type', 'label', 'confidence', 'started_at', 'ended_at'])]
+class Event extends Model
+{
+    /** @use HasFactory<EventFactory> */
+    use HasFactory;
+
+    protected $attributes = ['review_status' => 'detected'];
+
+    protected function casts(): array
+    {
+        return [
+            'review_status' => EventReviewStatus::class,
+            'confidence' => 'float',
+            'started_at' => 'datetime',
+            'ended_at' => 'datetime',
+            'reviewed_at' => 'datetime',
+        ];
+    }
+
+    /** @return BelongsTo<Site, $this> */
+    public function site(): BelongsTo
+    {
+        return $this->belongsTo(Site::class);
+    }
+
+    /** @return BelongsTo<Camera, $this> */
+    public function camera(): BelongsTo
+    {
+        return $this->belongsTo(Camera::class);
+    }
+
+    /** @return HasMany<Media, $this> */
+    public function media(): HasMany
+    {
+        return $this->hasMany(Media::class);
+    }
+}

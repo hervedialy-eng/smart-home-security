@@ -1,0 +1,14 @@
+# Un compte par service, droits minimaux.
+
+user frigate
+topic readwrite frigate/#
+
+user laravel
+topic read frigate/#
+topic write frigate/+/+/set
+topic write frigate/profile/set
+topic readwrite smarthome/#
+
+user homeassistant
+topic read frigate/#
+topic readwrite homeassistant/#
