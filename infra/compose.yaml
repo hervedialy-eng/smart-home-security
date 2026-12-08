@@ -188,9 +188,11 @@ services:
         profiles: [video]
         image: ghcr.io/blakeblackshear/frigate:${FRIGATE_TAG:-0.18.0}
         shm_size: '256mb'
-        environment:
-            FRIGATE_MQTT_PASSWORD_FILE: /run/secrets/frigate_mqtt_password
-        secrets: [frigate_mqtt_password]
+        # Frigate ne connaît pas la convention *_FILE : il lit les fichiers /run/secrets/FRIGATE_*
+        # comme des variables {FRIGATE_*}. Le secret est donc monté sous ce nom exact.
+        secrets:
+            - source: frigate_mqtt_password
+              target: FRIGATE_MQTT_PASSWORD
         volumes:
             - ./frigate/config.yml:/config/config.yml
             - frigate-media:/media/frigate

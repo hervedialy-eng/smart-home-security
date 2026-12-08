@@ -42,6 +42,8 @@ scripts/artisan.sh app:create-admin vous@example.com --name="Votre nom" --site="
 scripts/artisan.sh app:add-camera Domicile salon --name="Salon"   # caméra du flux fictif
 ```
 
+Parcours de test complet : [docs/test-local.md](docs/test-local.md).
+
 `scripts/artisan.sh` lance `php artisan` dans le conteneur en chargeant les secrets : un
 `docker compose exec app php artisan …` direct échoue (« Access denied ») car il saute
 l'entrypoint qui lit `infra/secrets/`.
@@ -58,3 +60,4 @@ npm run check && npm run types:check
 - [AGENTS.md](AGENTS.md) : règles de sécurité et de contribution
 - [docs/architecture.md](docs/architecture.md) : architecture, rôles, API
 - [docs/versions.md](docs/versions.md) : inventaire des versions épinglées
+- [docs/test-local.md](docs/test-local.md) : tester la plateforme en local, pas à pas
