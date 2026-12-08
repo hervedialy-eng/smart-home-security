@@ -2,12 +2,12 @@
 
 Le conteneur `backup` (profil Compose `backup`) sauvegarde chaque nuit, avec restic 0.18 :
 
-| Contenu | Source | Étiquette restic |
-| --- | --- | --- |
-| Base MySQL (dump cohérent `--single-transaction`) | conteneur `mysql` | `db` |
-| Configuration Frigate | volume, lecture seule | `files` |
-| Configuration Home Assistant | volume, lecture seule | `files` |
-| Clips Frigate | volume, lecture seule | `files` |
+| Contenu                                           | Source                | Étiquette restic |
+| ------------------------------------------------- | --------------------- | ---------------- |
+| Base MySQL (dump cohérent `--single-transaction`) | conteneur `mysql`     | `db`             |
+| Configuration Frigate                             | volume, lecture seule | `files`          |
+| Configuration Home Assistant                      | volume, lecture seule | `files`          |
+| Clips Frigate                                     | volume, lecture seule | `files`          |
 
 Rétention : 7 sauvegardes quotidiennes, 4 hebdomadaires, 6 mensuelles. Chaque passage vérifie
 un échantillon de 2 % des données. Le mot de passe restic est un secret Docker
