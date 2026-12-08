@@ -40,7 +40,9 @@ class AddCamera extends Command
             [
                 'frigate_name' => [
                     'required', 'max:64', 'regex:/^[a-zA-Z0-9_-]+$/',
-                    Rule::unique('cameras', 'frigate_name')->where('site_id', $site->id),
+                    // Frigate est partagé par tous les sites : un nom en double (même sur un autre
+                    // site) rendrait ses événements et états ambigus, donc ignorés par l'ingestion.
+                    Rule::unique('cameras', 'frigate_name'),
                 ],
                 'name' => ['required', 'max:100'],
             ],
