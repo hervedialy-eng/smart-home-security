@@ -87,4 +87,25 @@ return [
         'severities' => ['alert'],
     ],
 
+    /*
+    | Supervision. Une brique doit être en défaut sur deux vérifications de suite
+    | avant d'alerter les administrateurs (pas d'alerte sur un simple à-coup).
+    */
+    'health' => [
+        'critical_queue_threshold' => (int) env('HEALTH_CRITICAL_QUEUE_THRESHOLD', 50),
+        'failures_before_alert' => (int) env('HEALTH_FAILURES_BEFORE_ALERT', 2),
+        // Pourcentage d'espace libre sous lequel le disque est dégradé, puis en panne.
+        'disk_warning_percent' => (int) env('HEALTH_DISK_WARNING_PERCENT', 15),
+        'disk_critical_percent' => (int) env('HEALTH_DISK_CRITICAL_PERCENT', 5),
+    ],
+
+    /*
+    | Sauvegardes (conteneur restic, profil « backup »). Laravel lit seulement le
+    | fichier d'état déposé par le conteneur ; il n'a aucun accès au dépôt restic.
+    */
+    'backup' => [
+        'status_file' => env('BACKUP_STATUS_PATH', storage_path('app/backup-status/status.json')),
+        'max_age_hours' => (int) env('BACKUP_MAX_AGE_HOURS', 26),
+    ],
+
 ];

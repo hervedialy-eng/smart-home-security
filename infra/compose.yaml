@@ -30,6 +30,8 @@ x-app: &app
     image: smarthome-app:dev
     volumes:
         - ..:/var/www/html
+        # État de la dernière sauvegarde, en lecture seule (aucun accès au dépôt restic).
+        - backup-status:/var/backup-status:ro
     environment:
         APP_ENV: local
         APP_DEBUG: 'true'
@@ -55,6 +57,8 @@ x-app: &app
         ALERT_CHANNELS: database,webpush
         VAPID_PUBLIC_KEY_FILE: /run/secrets/vapid_public_key
         VAPID_PRIVATE_KEY_FILE: /run/secrets/vapid_private_key
+        # Suffixe _PATH et non _FILE : _FILE est réservé aux secrets lus par entrypoint.sh.
+        BACKUP_STATUS_PATH: /var/backup-status/status.json
     secrets:
         [
             mysql_password,
@@ -93,6 +97,11 @@ services:
             --queue=critical,normal,media,enrichment
             --sleep=1 --tries=1 --max-time=3600
 
+    # Tâches planifiées : supervision (chaque minute), état Home Assistant, rétention.
+    scheduler:
+        <<: *app
+        command: php artisan schedule:work
+
     # Consommateur MQTT : revues et états Frigate -> file critique.
     # Compte « laravel » : lecture sur frigate/#, écriture limitée aux sujets */set (ACL).
     frigate-listener:
@@ -103,6 +112,28 @@ services:
             redis: { condition: service_healthy }
             mosquitto: { condition: service_started }
 
+    # Sauvegarde chiffrée quotidienne (restic). Dépôt local au serveur : une copie
+    # hors site demandera l'accord du porteur (coût, destination).
+    backup:
+        <<: *hardening
+        profiles: [backup]
+        build:
+            context: ..
+            dockerfile: infra/docker/backup/Dockerfile
+        image: smarthome-backup:dev
+        environment:
+            RESTIC_REPOSITORY: /backup-repo
+            BACKUP_INTERVAL_SECONDS: '86400'
+        secrets: [mysql_password, mysql_root_password, restic_password]
+        volumes:
+            - backup-repo:/backup-repo
+            - backup-status:/backup-status
+            - ./frigate:/sources/frigate-config:ro
+            - homeassistant-data:/sources/homeassistant:ro
+            - frigate-media:/sources/frigate-media:ro
+        networks: [backend]
+        depends_on:
+            mysql: { condition: service_healthy }
     mysql:
         <<: *hardening
         image: mysql:${MYSQL_TAG:-8.4}
@@ -191,6 +222,8 @@ volumes:
     mosquitto-data: {}
     frigate-media: {}
     homeassistant-data: {}
+    backup-repo: {}
+    backup-status: {}
 
 secrets:
     mysql_password:
@@ -207,3 +240,5 @@ secrets:
         file: ./secrets/vapid_public_key
     vapid_private_key:
         file: ./secrets/vapid_private_key
+    restic_password:
+        file: ./secrets/restic_password

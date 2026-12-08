@@ -10,7 +10,9 @@ use App\Models\Device;
 class FakeGateway implements DeviceGateway
 {
     /** @var array<string, string> */
-    private array $states = [];
+    public array $states = [];
+
+    public bool $unreachable = false;
 
     /** @var list<array{entity: string, action: string, parameters: array<string, mixed>}> */
     public array $sent = [];
@@ -45,5 +47,10 @@ class FakeGateway implements DeviceGateway
         }
 
         return $this->states[$device->entity_ref] ?? 'off';
+    }
+
+    public function states(): ?array
+    {
+        return $this->unreachable ? null : $this->states;
     }
 }

@@ -6,12 +6,14 @@ use App\Enums\AlertDeliveryState;
 use App\Enums\EventReviewStatus;
 use App\Enums\MediaKind;
 use App\Enums\SiteRole;
+use App\Jobs\RetainEvidenceInFrigate;
 use App\Models\AlertDelivery;
 use App\Models\Camera;
 use App\Models\Event;
 use App\Models\Site;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
 class EventReviewTest extends TestCase
@@ -35,6 +37,7 @@ class EventReviewTest extends TestCase
 
     public function test_operator_confirms_an_intrusion_which_protects_its_media()
     {
+        Queue::fake([RetainEvidenceInFrigate::class]);
         [$event, $user] = $this->eventFor(SiteRole::Operator);
         $event->media()->create(['kind' => MediaKind::Clip, 'uri' => 'events/a/clip.mp4']);
         $delivery = AlertDelivery::create([

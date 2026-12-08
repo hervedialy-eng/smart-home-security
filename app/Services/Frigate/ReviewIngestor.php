@@ -6,6 +6,7 @@ use App\Enums\EventReviewStatus;
 use App\Enums\MediaKind;
 use App\Enums\MediaStatus;
 use App\Enums\SiteMode;
+use App\Jobs\RetainEvidenceInFrigate;
 use App\Jobs\SendEventAlert;
 use App\Models\Camera;
 use App\Models\Event;
@@ -116,7 +117,7 @@ class ReviewIngestor
 
     private function reference(Event $event, MediaKind $kind, string $uri, CarbonInterface $retention): void
     {
-        $event->media()->firstOrCreate(
+        $media = $event->media()->firstOrCreate(
             ['kind' => $kind],
             [
                 'uri' => $uri,
@@ -125,6 +126,13 @@ class ReviewIngestor
                 'protected' => $event->evidence_protected,
             ],
         );
+
+        // Nouveau fichier d'une intrusion déjà confirmée : il doit aussi être conservé par Frigate.
+        if ($media->wasRecentlyCreated && $event->evidence_protected) {
+            RetainEvidenceInFrigate::dispatch($event->id)
+                ->onQueue(config('smarthome.queues.media'))
+                ->afterCommit();
+        }
     }
 
     /**

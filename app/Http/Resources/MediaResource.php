@@ -23,6 +23,8 @@ class MediaResource extends JsonResource
             'content_type' => $this->kind->contentType(),
             'url' => route('api.v1.media.show', $this->resource, false),
             'protected' => $this->protected,
+            'retained' => $this->retained_at !== null,
+            'expired' => $this->expired_at !== null,
             'retention_until' => $this->retention_until?->toIso8601String(),
         ];
     }

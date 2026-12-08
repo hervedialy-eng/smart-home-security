@@ -5,6 +5,8 @@ export type EventMedia = {
     content_type: string;
     url: string;
     protected: boolean;
+    retained: boolean;
+    expired: boolean;
     retention_until: string | null;
 };
 
