@@ -29,24 +29,33 @@ FROM php-base AS dev
 COPY --from=composer /usr/bin/composer /usr/bin/composer
 USER www-data
 
-# --- Assets front ---------------------------------------------------------------
-FROM node:${NODE_VERSION}-alpine AS assets
-WORKDIR /app
-COPY package.json package-lock.json ./
-RUN npm ci --no-audit --no-fund
-COPY . .
-RUN npm run build
-
-# --- Production -------------------------------------------------------------------
+# --- Dépendances PHP de production ------------------------------------------------
 FROM php-base AS vendor
 COPY --from=composer /usr/bin/composer /usr/bin/composer
 COPY composer.json composer.lock ./
 RUN composer install --no-dev --no-scripts --no-autoloader --prefer-dist --no-interaction
 
+# --- Assets front : Wayfinder génère les types via artisan, d'où PHP + Node ---
+FROM node:${NODE_VERSION}-alpine AS node
+
+FROM vendor AS assets
+COPY --from=node /usr/local/bin/node /usr/local/bin/node
+COPY --from=node /usr/local/lib/node_modules /usr/local/lib/node_modules
+RUN ln -s /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY . .
+RUN composer dump-autoload --no-dev \
+    && cp .env.example .env \
+    && php artisan key:generate --no-interaction \
+    && php artisan package:discover \
+    && npm run build
+
+# --- Image de production ------------------------------------------------------------
 FROM php-base AS prod
 COPY --chown=www-data:www-data . .
 COPY --from=vendor --chown=www-data:www-data /var/www/html/vendor ./vendor
-COPY --from=assets --chown=www-data:www-data /app/public/build ./public/build
+COPY --from=assets --chown=www-data:www-data /var/www/html/public/build ./public/build
 COPY --from=composer /usr/bin/composer /usr/bin/composer
 RUN composer dump-autoload --no-dev --optimize --classmap-authoritative \
     && rm /usr/bin/composer \
