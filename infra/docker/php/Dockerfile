@@ -42,7 +42,8 @@ FROM node:${NODE_VERSION}-alpine AS node
 FROM vendor AS assets
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
 COPY --from=node /usr/local/lib/node_modules /usr/local/lib/node_modules
-RUN ln -s /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm
+RUN apk add --no-cache libstdc++ libatomic \
+    && ln -s /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY . .
