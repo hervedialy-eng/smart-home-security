@@ -19,6 +19,8 @@ use Illuminate\Support\Carbon;
  * @property SiteMode $mode
  * @property Carbon|null $mode_changed_at
  * @property int|null $mode_changed_by
+ * @property-read int|null $cameras_count
+ * @property-read int|null $devices_count
  */
 #[Fillable(['name', 'timezone'])]
 class Site extends Model
@@ -39,7 +41,7 @@ class Site extends Model
         ];
     }
 
-    /** @return BelongsToMany<User, $this> */
+    /** @return BelongsToMany<User, $this, SiteMembership, 'pivot'> */
     public function members(): BelongsToMany
     {
         return $this->belongsToMany(User::class)

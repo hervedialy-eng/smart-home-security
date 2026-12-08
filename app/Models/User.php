@@ -52,7 +52,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         ];
     }
 
-    /** @return BelongsToMany<Site, $this> */
+    /** @return BelongsToMany<Site, $this, SiteMembership, 'pivot'> */
     public function sites(): BelongsToMany
     {
         return $this->belongsToMany(Site::class)
