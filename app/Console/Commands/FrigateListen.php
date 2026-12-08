@@ -48,7 +48,16 @@ class FrigateListen extends Command
 
             $prefix = $config['topic_prefix'];
 
-            foreach (["{$prefix}/reviews", "{$prefix}/available"] as $topic) {
+            $topics = [
+                "{$prefix}/reviews",
+                "{$prefix}/available",
+                // États réels des fonctions pilotées par le mode du site.
+                "{$prefix}/+/detect/state",
+                "{$prefix}/+/recordings/state",
+                "{$prefix}/+/snapshots/state",
+            ];
+
+            foreach ($topics as $topic) {
                 $client->subscribe($topic, function (string $topic, string $message) use ($handler) {
                     try {
                         $handler->handle($topic, $message);

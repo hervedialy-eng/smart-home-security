@@ -7,6 +7,9 @@ use App\Listeners\RecordSecondFactorProof;
 use App\Services\Devices\DeviceGateway;
 use App\Services\Devices\FakeGateway;
 use App\Services\Devices\HomeAssistantGateway;
+use App\Services\Mqtt\BrokerPublisher;
+use App\Services\Mqtt\FakePublisher;
+use App\Services\Mqtt\Publisher;
 use Carbon\CarbonImmutable;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -33,6 +36,11 @@ class AppServiceProvider extends ServiceProvider
                 ),
                 default => new FakeGateway,
             };
+        });
+
+        $this->app->singleton(Publisher::class, fn (): Publisher => match (config('smarthome.mqtt.publisher')) {
+            'broker' => new BrokerPublisher,
+            default => new FakePublisher,
         });
     }
 

@@ -19,6 +19,17 @@ for name in mysql_password mysql_root_password redis_password frigate_mqtt_passw
     fi
 done
 
+# Clés VAPID (Web Push) : paire ECDSA P-256, encodage base64url sans remplissage.
+if [ ! -s "$dir/vapid_private_key" ]; then
+    b64url() { base64 | tr -d '\n=' | tr '+/' '-_'; }
+    pem="$(openssl ecparam -name prime256v1 -genkey -noout)"
+    printf '%s\n' "$pem" | openssl ec -outform DER 2>/dev/null | dd bs=1 skip=7 count=32 2>/dev/null | b64url >"$dir/vapid_private_key"
+    printf '%s\n' "$pem" | openssl ec -pubout -outform DER 2>/dev/null | tail -c 65 | b64url >"$dir/vapid_public_key"
+    unset pem
+    chmod 600 "$dir/vapid_private_key"
+    echo "créé : infra/secrets/vapid_private_key et vapid_public_key"
+fi
+
 # Fichier de mots de passe Mosquitto (hachés) généré avec l'outil officiel.
 if [ ! -s "$dir/mosquitto_passwd" ]; then
     : >"$dir/mosquitto_passwd"
