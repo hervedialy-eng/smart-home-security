@@ -178,7 +178,8 @@ return [
         Features::twoFactorAuthentication([
             'confirm' => true,
             'confirmPassword' => true,
-            // 'window' => 0
+            // Tolérance : code de la période précédente/suivante accepté (±30 s de décalage d'horloge).
+            'window' => 1,
         ]),
         /* @end-chisel-2fa */
         /* @chisel-passkeys */

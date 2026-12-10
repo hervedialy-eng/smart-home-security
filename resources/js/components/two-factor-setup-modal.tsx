@@ -316,11 +316,13 @@ export default function TwoFactorSetupModal({
         fetchSetupDataRef.current = fetchSetupData;
     }, [fetchSetupData]);
 
+    // Toujours relire la clé auprès du serveur à l'ouverture : un QR code gardé en
+    // mémoire pouvait ne plus correspondre à la clé enregistrée, et tout code était refusé.
     useEffect(() => {
-        if (isOpen && !qrCodeSvg) {
+        if (isOpen && !twoFactorEnabled) {
             void fetchSetupDataRef.current();
         }
-    }, [isOpen, qrCodeSvg]);
+    }, [isOpen, twoFactorEnabled]);
 
     return (
         <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
