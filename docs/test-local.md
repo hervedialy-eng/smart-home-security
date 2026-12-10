@@ -56,12 +56,12 @@ docker compose -f infra/compose.yaml --profile video down -v     # efface aussi 
 - « Sauvegarde : Inconnu » tant que le profil `backup` n'est pas lancé.
 - Les captures des alertes simulées n'ont pas d'image (aucune vraie détection Frigate).
 - Code 2FA refusé (« The provided two factor authentication code was invalid. ») :
-  comparer le code attendu par le serveur avec celui de l'application, au même moment :
+  la commande suivante demande le code affiché par l'application (saisie masquée) et
+  indique si la clé correspond et s'il y a un décalage d'horloge :
 
     ```bash
     scripts/artisan.sh app:check-2fa vous@exemple.com
     ```
 
-    Code différent : l'entrée de l'application ne correspond pas à la clé du serveur
-    (la supprimer, recharger la page Sécurité, rescanner). Code de la période voisine ou
-    heure du serveur fausse : l'horloge de Docker dérive (redémarrer Docker Desktop).
+    Clé différente : supprimer l'entrée de l'application, recharger la page Sécurité,
+    rescanner. Décalage d'horloge : redémarrer Docker Desktop.

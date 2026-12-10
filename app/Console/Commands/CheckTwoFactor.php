@@ -13,12 +13,12 @@ use Throwable;
 
 /**
  * Diagnostic de la double authentification d'un compte : heure du serveur, état de la clé
- * TOTP et code attendu à cet instant. On compare ce code avec celui de l'application
- * d'authentification : s'ils diffèrent, la clé scannée n'est pas la bonne ; s'ils sont
- * décalés d'une période, l'horloge du serveur (ou de Docker) dérive.
+ * TOTP, puis vérification d'un code saisi (masqué). Indique si la clé scannée est la bonne
+ * et, le cas échéant, le décalage d'horloge entre le serveur (Docker) et le téléphone.
+ * Aucun code valide n'est affiché.
  */
 #[Signature('app:check-2fa {email : Adresse e-mail du compte}')]
-#[Description('Affiche l\'heure du serveur et le code TOTP attendu pour un compte (diagnostic local)')]
+#[Description('Vérifie un code TOTP saisi : clé et décalage d\'horloge (diagnostic local)')]
 class CheckTwoFactor extends Command
 {
     public function handle(Google2FA $engine, AuditLogger $audit): int
@@ -58,16 +58,46 @@ class CheckTwoFactor extends Command
 
         $audit->record('two_factor.diagnosed', $user, ['via' => 'console']);
 
-        $period = 30;
-        $remaining = $period - ($now->getTimestamp() % $period);
+        // Le code est saisi (masqué) puis comparé : aucun code valide n'est jamais affiché.
+        $code = trim((string) $this->secret('Code affiché maintenant par l\'application d\'authentification'));
 
-        $this->components->twoColumnDetail('État', $user->two_factor_confirmed_at ? 'confirmée' : 'en attente de confirmation');
-        $this->components->twoColumnDetail('Code attendu maintenant', $engine->getCurrentOtp($secret)." (encore {$remaining} s)");
-        $this->newLine();
-        $this->line('Comparez avec le code affiché par l\'application d\'authentification au même moment.');
-        $this->line('Code différent : la clé scannée n\'est pas celle du serveur (supprimez l\'entrée et rescannez).');
-        $this->line('Code de la période précédente ou suivante : l\'horloge du serveur ou de Docker dérive.');
+        if (preg_match('/^\d{6}$/', $code) !== 1) {
+            $this->components->error('Saisissez les 6 chiffres affichés par l\'application.');
 
-        return self::SUCCESS;
+            return self::FAILURE;
+        }
+
+        $counter = $engine->getTimestamp();
+        $offset = null;
+
+        // Recherche jusqu'à ±10 minutes pour mesurer un éventuel décalage d'horloge.
+        for ($delta = 0; $delta <= 20 && $offset === null; $delta++) {
+            foreach (array_unique([$delta, -$delta]) as $candidate) {
+                if (hash_equals($engine->oathTotp($secret, $counter + $candidate), $code)) {
+                    $offset = $candidate;
+                    break;
+                }
+            }
+        }
+
+        if ($offset === null) {
+            $this->components->error('Code sans rapport avec la clé du serveur : l\'entrée de l\'application ne correspond pas. Supprimez-la, rechargez la page Sécurité et rescannez le QR code.');
+
+            return self::FAILURE;
+        }
+
+        $seconds = $offset * 30;
+
+        if (abs($offset) <= 1) {
+            $this->components->info($offset === 0
+                ? 'Le code correspond : clé et horloges concordent.'
+                : "Le code correspond, avec un léger décalage d'horloge ({$seconds} s), toléré.");
+
+            return self::SUCCESS;
+        }
+
+        $this->components->error("Bonne clé, mais l'horloge du serveur et celle du téléphone diffèrent d'environ {$seconds} s. Redémarrez Docker Desktop (ou corrigez l'heure du Mac).");
+
+        return self::FAILURE;
     }
 }

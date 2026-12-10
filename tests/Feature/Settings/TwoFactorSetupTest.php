@@ -81,8 +81,15 @@ class TwoFactorSetupTest extends TestCase
             ->post(route('two-factor.enable'));
 
         $this->artisan('app:check-2fa', ['email' => $user->email])
-            ->expectsOutputToContain('en attente de confirmation')
+            ->expectsQuestion('Code affiché maintenant par l\'application d\'authentification', $this->currentCode($user))
+            ->expectsOutputToContain('Le code correspond')
             ->assertSuccessful();
+
+        $wrong = str_pad((string) (((int) $this->currentCode($user) + 500000) % 1000000), 6, '0', STR_PAD_LEFT);
+
+        $this->artisan('app:check-2fa', ['email' => $user->email])
+            ->expectsQuestion('Code affiché maintenant par l\'application d\'authentification', $wrong)
+            ->assertFailed();
 
         $this->assertDatabaseHas('audit_logs', ['action' => 'two_factor.diagnosed', 'target_id' => $user->id]);
     }
