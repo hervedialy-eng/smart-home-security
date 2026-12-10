@@ -72,7 +72,15 @@ class ConfigSync
     {
         $value = Cache::get(self::STATUS_KEY);
 
-        return is_array($value) ? $value : null;
+        if (! is_array($value) || ! isset($value['status'], $value['message'], $value['at'])) {
+            return null;
+        }
+
+        return [
+            'status' => (string) $value['status'],
+            'message' => (string) $value['message'],
+            'at' => (string) $value['at'],
+        ];
     }
 
     public function markPending(): void

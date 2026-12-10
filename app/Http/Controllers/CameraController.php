@@ -59,7 +59,7 @@ class CameraController extends Controller
             ...$this->rules(null),
         ]);
 
-        $site = Site::findOrFail($data['site_id']);
+        $site = Site::query()->findOrFail((int) $data['site_id']);
         Gate::authorize('administer', $site);
 
         $camera = $site->cameras()->create([
