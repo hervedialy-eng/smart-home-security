@@ -7,6 +7,9 @@ dossier technique V1.2 (chapitres 17 à 23) et `docs/`.
 
 - **Aucun secret dans Git, les logs ou les conversations** : mots de passe, jetons, URL RTSP
   avec identifiants, clés privées. Secrets dans `infra/secrets/` (ignoré) ou le gestionnaire de secrets.
+  Seule exception : l'adresse d'un flux saisie dans la page Caméras, chiffrée en base (cast
+  `encrypted`), jamais réaffichée en clair ni journalisée, écrite uniquement dans
+  `infra/frigate/config.yml` (non versionné).
 - **Aucun port interne publié.** Seul nginx publie un port (127.0.0.1 en dev, 443 en prod).
   Jamais : MySQL, Redis, MQTT, Frigate 5000/8971, go2rtc 1984/8554, Home Assistant 8123.
   Rappel : Docker contourne UFW, un `ports:` est joignable depuis Internet.

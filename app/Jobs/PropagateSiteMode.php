@@ -28,7 +28,8 @@ class PropagateSiteMode implements ShouldQueue
 
     public function handle(Publisher $publisher, AuditLogger $audit): void
     {
-        $site = Site::query()->with('cameras')->find($this->siteId);
+        // Les caméras désactivées ne sont pas pilotées : Frigate ne les traite pas.
+        $site = Site::query()->with(['cameras' => fn ($q) => $q->where('enabled', true)])->find($this->siteId);
 
         // Le mode a pu changer de nouveau : seul le dernier est propagé.
         if ($site === null || $site->mode !== $this->mode) {

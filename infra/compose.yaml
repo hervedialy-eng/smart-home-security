@@ -50,6 +50,8 @@ x-app: &app
         SESSION_DRIVER: redis
         DEVICE_GATEWAY: fake
         FRIGATE_URL: http://frigate:5000
+        # Écrit par la page Caméras quand Frigate est arrêté (sinon Frigate l'écrit lui-même).
+        FRIGATE_CONFIG_PATH: /var/www/html/infra/frigate/config.yml
         MQTT_HOST: mosquitto
         MQTT_USERNAME: laravel
         MQTT_PASSWORD_FILE: /run/secrets/laravel_mqtt_password
@@ -199,7 +201,11 @@ services:
             - type: tmpfs
               target: /tmp/cache
               tmpfs: { size: 1000000000 }
-        networks: [backend]
+        # « cameras » : sortie vers les flux vidéo (téléphone sur le Wi-Fi, webcam du Mac via
+        # host.docker.internal). En production, ce réseau ne mène qu'au tunnel WireGuard.
+        networks: [backend, cameras]
+        extra_hosts:
+            - 'host.docker.internal:host-gateway'
         # Ports 5000 (API sans auth), 8971, 1984 (API go2rtc) et 8554 : JAMAIS publiés.
 
     homeassistant:
@@ -217,6 +223,8 @@ networks:
     edge: {}
     backend:
         internal: true
+    # Accès sortant de Frigate vers les caméras. Aucun port publié.
+    cameras: {}
 
 volumes:
     mysql-data: {}

@@ -1,0 +1,7 @@
+# MediaMTX pour scripts/webcam-mac.sh (développement local sur Mac).
+# Écoute UNIQUEMENT sur 127.0.0.1 : la webcam n'est visible ni du Wi-Fi ni d'Internet.
+# Docker Desktop y accède via host.docker.internal. Les autres protocoles (RTMP, HLS,
+# WebRTC, SRT…) sont coupés par le script (variables MTX_*).
+rtspAddress: 127.0.0.1:8554
+paths:
+    all_others:

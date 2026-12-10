@@ -50,6 +50,14 @@ return [
         'url' => env('FRIGATE_URL', 'http://frigate:5000'),
         'timeout' => (int) env('FRIGATE_TIMEOUT', 10),
         'retention_days' => (int) env('FRIGATE_RETENTION_DAYS', 30),
+        // Partie fixe de la configuration générée par la page Caméras (versionnée, sans secret).
+        'base_config_path' => env('FRIGATE_BASE_CONFIG_PATH', base_path('infra/frigate/base.yml')),
+        // Fichier écrit directement quand Frigate est arrêté (vide : jamais d'écriture directe).
+        'config_path' => env('FRIGATE_CONFIG_PATH', ''),
+        // Chemin RTSP publié par scripts/webcam-mac.sh sur le Mac (rtsp://127.0.0.1:8554/<chemin>).
+        'mac_webcam_path' => env('FRIGATE_MAC_WEBCAM_PATH', 'webcam-mac'),
+        // Délai avant de renvoyer le mode des sites après un redémarrage de Frigate.
+        'restart_grace_seconds' => (int) env('FRIGATE_RESTART_GRACE_SECONDS', 60),
     ],
 
     /*

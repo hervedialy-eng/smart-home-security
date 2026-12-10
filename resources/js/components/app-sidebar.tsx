@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { Activity, BellRing, LayoutGrid, Video } from 'lucide-react';
+import { Activity, BellRing, Cctv, LayoutGrid, Video } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
@@ -13,6 +13,7 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
+import { index as camerasIndex } from '@/routes/cameras';
 import { index as eventsIndex } from '@/routes/events';
 import { index as healthIndex } from '@/routes/health';
 import { index as liveIndex } from '@/routes/live';
@@ -39,7 +40,10 @@ export function AppSidebar() {
             badge: unreadAlerts,
         },
         ...(isAdmin
-            ? [{ title: 'Santé', href: healthIndex(), icon: Activity }]
+            ? [
+                  { title: 'Caméras', href: camerasIndex(), icon: Cctv },
+                  { title: 'Santé', href: healthIndex(), icon: Activity },
+              ]
             : []),
     ];
 

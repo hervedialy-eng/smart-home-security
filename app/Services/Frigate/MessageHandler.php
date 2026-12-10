@@ -3,7 +3,9 @@
 namespace App\Services\Frigate;
 
 use App\Jobs\IngestFrigateReview;
+use App\Jobs\PropagateSiteMode;
 use App\Models\Camera;
+use App\Models\Site;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use JsonException;
@@ -78,7 +80,16 @@ class MessageHandler
     private function availability(string $payload): void
     {
         $state = in_array($payload, ['online', 'offline', 'stopped'], true) ? $payload : 'unknown';
+        $previous = Cache::get(self::AVAILABILITY_CACHE_KEY);
 
         Cache::forever(self::AVAILABILITY_CACHE_KEY, ['state' => $state, 'at' => now()->toIso8601String()]);
+
+        // Frigate (re)démarre avec les valeurs de son fichier de configuration : détection et
+        // enregistrement actifs. On renvoie aussitôt le mode de chaque site (confidentialité…).
+        if ($state === 'online' && (! is_array($previous) || ($previous['state'] ?? null) !== 'online')) {
+            foreach (Site::query()->whereHas('cameras')->get() as $site) {
+                PropagateSiteMode::dispatch($site->id, $site->mode)->onQueue(config('smarthome.queues.critical'));
+            }
+        }
     }
 }
