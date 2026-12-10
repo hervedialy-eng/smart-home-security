@@ -7,6 +7,7 @@ use App\Jobs\PropagateSiteMode;
 use App\Models\Camera;
 use App\Services\Frigate\ConfigBuilder;
 use App\Services\Frigate\ConfigSync;
+use App\Services\Frigate\MessageHandler;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
@@ -49,6 +50,33 @@ class FrigateConfigSyncTest extends TestCase
         $this->assertSame('rtsp://127.0.0.1:8554/bureau', $config['cameras']['bureau']['ffmpeg']['inputs'][0]['path']);
         $this->assertSame(['record', 'detect'], $config['cameras']['bureau']['ffmpeg']['inputs'][0]['roles']);
         $this->assertSame(['detect'], $config['cameras']['salon']['ffmpeg']['inputs'][1]['roles']);
+    }
+
+    public function test_generated_substream_never_overwrites_another_camera()
+    {
+        Camera::factory()->create(['frigate_name' => 'salon', 'source_type' => CameraSource::Test]);
+        Camera::factory()->create([
+            'frigate_name' => 'salon_sub', 'source_type' => CameraSource::Rtsp,
+            'source_url' => 'rtsp://192.168.1.50/live',
+        ]);
+
+        $config = Yaml::parse(app(ConfigBuilder::class)->build());
+
+        $this->assertSame(['rtsp://192.168.1.50/live'], $config['go2rtc']['streams']['salon_sub']);
+        $this->assertSame('rtsp://127.0.0.1:8554/salon_sub2', $config['cameras']['salon']['ffmpeg']['inputs'][1]['path']);
+    }
+
+    public function test_frigate_coming_online_reapplies_site_modes()
+    {
+        Queue::fake();
+        Camera::factory()->create();
+        $handler = app(MessageHandler::class);
+
+        $handler->handle('frigate/available', 'offline');
+        $handler->handle('frigate/available', 'online');
+        $handler->handle('frigate/available', 'online'); // message répété : pas de nouvel envoi
+
+        Queue::assertPushed(PropagateSiteMode::class, 1);
     }
 
     public function test_redact_hides_stream_passwords()

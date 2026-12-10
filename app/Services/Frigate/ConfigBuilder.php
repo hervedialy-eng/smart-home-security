@@ -34,6 +34,8 @@ class ConfigBuilder
         $config = $this->base();
         $streams = [];
         $frigateCameras = [];
+        // Noms déjà pris : un flux secondaire généré ne doit jamais écraser une autre caméra.
+        $taken = $cameras->pluck('frigate_name')->flip()->all();
 
         foreach ($cameras as $camera) {
             $name = $camera->frigate_name;
@@ -41,10 +43,15 @@ class ConfigBuilder
             if ($camera->source_type === CameraSource::Test) {
                 // Mire : flux principal pour l'enregistrement, flux réduit pour la détection.
                 $streams[$name] = ['ffmpeg:virtual?video=testsrc&size=1280x720#video=h264'];
-                $streams["{$name}_sub"] = ['ffmpeg:virtual?video=testsrc&size=640x360#video=h264'];
+                $sub = "{$name}_sub";
+                for ($i = 2; isset($taken[$sub]) || isset($streams[$sub]); $i++) {
+                    $sub = "{$name}_sub{$i}";
+                }
+                $taken[$sub] = true;
+                $streams[$sub] = ['ffmpeg:virtual?video=testsrc&size=640x360#video=h264'];
                 $inputs = [
                     $this->restreamInput($name, ['record']),
-                    $this->restreamInput("{$name}_sub", ['detect']),
+                    $this->restreamInput($sub, ['detect']),
                 ];
             } else {
                 $streams[$name] = [$this->sourceFor($camera)];

@@ -34,8 +34,10 @@ done
 
 list_devices() {
     # ffmpeg écrit la liste sur la sortie d'erreur et se termine en erreur : c'est normal.
-    ffmpeg -hide_banner -f avfoundation -list_devices true -i "" 2>&1 \
-        | sed -n '/video devices/,/audio devices/p' | grep -E '\[[0-9]+\]' | sed -E 's/.*\] (\[[0-9]+\] .*)/\1/'
+    # « || true » : avec set -euo pipefail, cet échec attendu arrêterait le script.
+    { ffmpeg -hide_banner -f avfoundation -list_devices true -i "" 2>&1 || true; } \
+        | sed -n '/video devices/,/audio devices/p' | { grep -E '\[[0-9]+\]' || true; } \
+        | sed -E 's/.*\] (\[[0-9]+\] .*)/\1/'
 }
 
 if [ "${1:-}" = "--list" ]; then
@@ -46,10 +48,10 @@ fi
 
 # Par défaut : la caméra intégrée du Mac (« FaceTime » ou « MacBook »), sinon la première.
 if [ -z "${WEBCAM_INDEX:-}" ]; then
-    WEBCAM_INDEX="$(list_devices | grep -iE 'facetime|macbook' | head -1 | sed -E 's/^\[([0-9]+)\].*/\1/')"
+    WEBCAM_INDEX="$(list_devices | { grep -iE 'facetime|macbook' || true; } | sed -nE '1s/^\[([0-9]+)\].*/\1/p')"
     WEBCAM_INDEX="${WEBCAM_INDEX:-0}"
 fi
-echo "Caméra utilisée : $(list_devices | grep -E "^\[${WEBCAM_INDEX}\]" || echo "n° ${WEBCAM_INDEX}")"
+echo "Caméra utilisée : $(list_devices | { grep -E "^\[${WEBCAM_INDEX}\]" || echo "n° ${WEBCAM_INDEX}"; })"
 
 # MediaMTX : RTSP en TCP sur 127.0.0.1 seulement, tous les autres serveurs coupés.
 MTX_RTSPTRANSPORTS=tcp MTX_RTMP=no MTX_HLS=no MTX_WEBRTC=no MTX_SRT=no MTX_MOQ=no \
