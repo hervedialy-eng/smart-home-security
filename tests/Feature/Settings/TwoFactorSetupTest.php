@@ -52,7 +52,7 @@ class TwoFactorSetupTest extends TestCase
         $this->assertSame($secret, $user->fresh()->two_factor_secret);
 
         $this->post(route('two-factor.confirm'), ['code' => $this->currentCode($user)])
-            ->assertSessionHasNoErrorsIn('confirmTwoFactorAuthentication');
+            ->assertSessionDoesntHaveErrors([], null, 'confirmTwoFactorAuthentication');
 
         $this->assertNotNull($user->fresh()->two_factor_confirmed_at);
     }
