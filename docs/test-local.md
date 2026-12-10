@@ -62,6 +62,6 @@ docker compose -f infra/compose.yaml --profile video down -v     # efface aussi 
     scripts/artisan.sh app:check-2fa vous@exemple.com
     ```
 
-  Code différent : l'entrée de l'application ne correspond pas à la clé du serveur
-  (la supprimer, recharger la page Sécurité, rescanner). Code de la période voisine ou
-  heure du serveur fausse : l'horloge de Docker dérive (redémarrer Docker Desktop).
+    Code différent : l'entrée de l'application ne correspond pas à la clé du serveur
+    (la supprimer, recharger la page Sécurité, rescanner). Code de la période voisine ou
+    heure du serveur fausse : l'horloge de Docker dérive (redémarrer Docker Desktop).
