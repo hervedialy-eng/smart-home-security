@@ -34,6 +34,14 @@ class StreamUrl implements ValidationRule
             return;
         }
 
+        // Un seul « @ » avant le chemin : un « @ » dans le mot de passe doit être écrit %40.
+        $authority = (string) preg_replace('#^rtsps?://([^/]*).*$#i', '$1', $value);
+        if (substr_count($authority, '@') > 1) {
+            $fail('Le mot de passe contient « @ » : remplacez-le par %40 dans l\'adresse.');
+
+            return;
+        }
+
         $host = parse_url($value, PHP_URL_HOST);
 
         if (! is_string($host) || $host === '') {

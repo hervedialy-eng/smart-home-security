@@ -83,6 +83,7 @@ téléphone en caméra réseau (flux « RTSP »). Elle affiche une adresse qui c
    `rtsp://192.168.1.42:8080/h264_pcm.sdp` (remplacez par vos chiffres).
    Si vous avez défini un identifiant et un mot de passe dans l'application :
    `rtsp://identifiant:motdepasse@192.168.1.42:8080/h264_pcm.sdp`.
+   Si le mot de passe contient le signe `@`, écrivez `%40` à sa place.
 
 ### iPhone : application « RTSP & RTMP Cam – OctoStream » (gratuite, App Store)
 

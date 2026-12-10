@@ -145,6 +145,7 @@ class CameraManagementTest extends TestCase
             'paramètre go2rtc' => ['rtsp://192.168.1.10/live#backchannel=1'],
             'variable Frigate' => ['rtsp://{FRIGATE_MQTT_PASSWORD}@192.168.1.10/live'],
             'espace' => ['rtsp://192.168.1.10/a b'],
+            'arobase dans le mot de passe' => ['rtsp://admin:pa@ss@192.168.1.10/live'],
         ];
     }
 

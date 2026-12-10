@@ -97,7 +97,8 @@ class ConfigBuilder
      */
     public static function redact(string $text): string
     {
-        return (string) preg_replace('#([a-z][a-z0-9+.-]*://[^:@/\s\'"]*):[^@/\s\'"]*@#i', '$1:••••@', $text);
+        // Gourmand jusqu'au dernier « @ » avant le chemin : tout le mot de passe est masqué.
+        return (string) preg_replace('#([a-z][a-z0-9+.-]*://[^:@/\s\'"]*):[^/\s\'"]*@#i', '$1:••••@', $text);
     }
 
     /**

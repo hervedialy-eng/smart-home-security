@@ -97,7 +97,8 @@ class Camera extends Model
 
     public static function maskUrl(string $url): string
     {
-        return (string) preg_replace('#^([a-z][a-z0-9+.-]*://)([^:@/]*):[^@/]*@#i', '$1$2:••••@', $url);
+        // Gourmand jusqu'au dernier « @ » avant le chemin : tout le mot de passe est masqué.
+        return (string) preg_replace('#^([a-z][a-z0-9+.-]*://)([^:@/]*):[^/]*@#i', '$1$2:••••@', $url);
     }
 
     /** @return HasMany<Event, $this> */

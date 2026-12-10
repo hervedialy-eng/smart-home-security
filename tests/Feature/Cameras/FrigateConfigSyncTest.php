@@ -85,6 +85,11 @@ class FrigateConfigSyncTest extends TestCase
             'url: rtsp://moi:••••@192.168.1.42/live',
             ConfigBuilder::redact('url: rtsp://moi:secret@192.168.1.42/live'),
         );
+        $this->assertSame(
+            'rtsp://moi:••••@192.168.1.42/live',
+            ConfigBuilder::redact('rtsp://moi:pa@ss@192.168.1.42/live'),
+        );
+        $this->assertSame('rtsp://moi:••••@192.168.1.42/live', Camera::maskUrl('rtsp://moi:pa@ss@192.168.1.42/live'));
     }
 
     public function test_applies_config_through_frigate_api_and_reapplies_modes()
