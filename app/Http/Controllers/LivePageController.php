@@ -17,6 +17,7 @@ class LivePageController extends Controller
         $cameras = Camera::query()
             ->with('site:id,name,mode')
             ->whereIn('site_id', $search->visibleSiteIds($user))
+            ->where('enabled', true)
             ->orderBy('site_id')
             ->orderBy('name')
             ->get()

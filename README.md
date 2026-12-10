@@ -43,6 +43,7 @@ scripts/artisan.sh app:add-camera Domicile salon --name="Salon"   # caméra du f
 ```
 
 Parcours de test complet : [docs/test-local.md](docs/test-local.md).
+Ajouter la webcam du Mac ou un téléphone : [docs/cameras.md](docs/cameras.md).
 
 `scripts/artisan.sh` lance `php artisan` dans le conteneur en chargeant les secrets : un
 `docker compose exec app php artisan …` direct échoue (« Access denied ») car il saute

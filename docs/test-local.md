@@ -42,6 +42,8 @@ Si le site « Domicile » existe déjà, utilisez un autre nom puis ajoutez-y la
     ```
 
 7. **Santé** : état de chaque brique (base, files, MQTT, Frigate, disque, sauvegarde).
+8. **Caméras** : ajouter la webcam du Mac ou un téléphone, pas à pas dans
+   [docs/cameras.md](cameras.md).
 
 ## 4. Arrêter
 

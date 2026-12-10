@@ -1,0 +1,58 @@
+# Frigate 0.18 : partie FIXE de la configuration (versionnée, sans secret).
+# La plateforme (page Caméras) y ajoute les blocs go2rtc et cameras, puis envoie le tout
+# à Frigate (POST /api/config/save) qui l'écrit dans infra/frigate/config.yml (non versionné).
+# Ne pas modifier config.yml à la main : il est réécrit à chaque changement de caméra.
+
+mqtt:
+    enabled: true
+    host: mosquitto
+    port: 1883
+    user: frigate
+    password: '{FRIGATE_MQTT_PASSWORD}'
+    topic_prefix: frigate
+
+auth:
+    enabled: true
+
+detectors:
+    ov_0:
+        type: openvino
+        device: CPU
+
+# Modèle fourni dans l'image Frigate pour OpenVINO. Sans ce bloc, la caméra attend le modèle
+# par défaut (320x320) alors que le détecteur alloue 300x300 : « buffer is too small ».
+model:
+    width: 300
+    height: 300
+    input_tensor: nhwc
+    input_pixel_format: bgr
+    path: /openvino-model/ssdlite_mobilenet_v2.xml
+    labelmap_path: /openvino-model/coco_91cl_bkgr.txt
+
+# Réglages communs à toutes les caméras (Frigate les applique par défaut).
+objects:
+    track: [person]
+
+record:
+    enabled: true
+    continuous:
+        days: 0
+    motion:
+        days: 0
+    alerts:
+        pre_capture: 10
+        post_capture: 30
+        retain:
+            days: 30
+            mode: all
+    detections:
+        pre_capture: 10
+        post_capture: 30
+        retain:
+            days: 30
+            mode: motion
+
+snapshots:
+    enabled: true
+    retain:
+        default: 30

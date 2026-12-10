@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\CameraController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EventPageController;
 use App\Http\Controllers\HealthPageController;
@@ -17,6 +18,16 @@ Route::middleware(['auth', 'verified', 'second-factor'])->group(function () {
     Route::get('live', LivePageController::class)->name('live.index');
     Route::get('health', HealthPageController::class)->name('health.index');
     Route::patch('events/{event}/review', [EventPageController::class, 'review'])->name('events.review');
+
+    // Gestion des caméras (administrateurs du site). Chaque changement resynchronise Frigate.
+    Route::get('cameras', [CameraController::class, 'index'])->name('cameras.index');
+    Route::get('cameras/create', [CameraController::class, 'create'])->name('cameras.create');
+    Route::post('cameras', [CameraController::class, 'store'])->name('cameras.store');
+    Route::post('cameras/sync', [CameraController::class, 'sync'])->name('cameras.sync');
+    Route::get('cameras/{camera}/edit', [CameraController::class, 'edit'])->name('cameras.edit');
+    Route::put('cameras/{camera}', [CameraController::class, 'update'])->name('cameras.update');
+    Route::patch('cameras/{camera}/toggle', [CameraController::class, 'toggle'])->name('cameras.toggle');
+    Route::delete('cameras/{camera}', [CameraController::class, 'destroy'])->name('cameras.destroy');
 });
 
 // Sous-requête nginx (auth_request) : jamais exposée directement, voir infra/nginx/default.conf.

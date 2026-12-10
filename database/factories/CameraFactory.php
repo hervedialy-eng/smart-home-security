@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\CameraSource;
 use App\Models\Camera;
 use App\Models\Site;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -18,6 +19,8 @@ class CameraFactory extends Factory
             'name' => 'Salon',
             'model' => 'Tapo C210',
             'frigate_name' => 'salon_'.fake()->unique()->numberBetween(1, 99999),
+            'enabled' => true,
+            'source_type' => CameraSource::Test,
         ];
     }
 }
